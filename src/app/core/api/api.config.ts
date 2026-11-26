@@ -1,21 +1,22 @@
+import { environment } from '../../../environments/environment';
+
 /**
  * Contrato de API contra el que se escriben todos los servicios.
  *
- * El backend en Spring Boot todavía NO existe. Mientras `demoMode` sea `true`,
- * los servicios responden con datos simulados en memoria / localStorage, pero
- * respetando exactamente estas rutas y la forma de los DTOs. Cuando el backend
- * esté listo: poner `demoMode` en `false` (o leerlo de un environment) y las
- * mismas rutas se usan contra el servidor real, sin reescribir los servicios.
+ * El backend Spring Boot está desplegado en Render (misma base de datos que
+ * se usaba antes). Con `demoMode: false` todos los servicios llaman al
+ * servidor real. Si alguna vez hace falta trabajar sin backend, `demoMode:
+ * true` hace que respondan con datos simulados en memoria / localStorage,
+ * respetando estas mismas rutas y DTOs.
  */
 export const API_CONFIG = {
   /**
-   * Prefijo común.
-   *
-   * 🎨 Apuntando temporalmente al backend real expuesto por un compañero vía
-   * ngrok, para probar el flujo end-to-end. Para volver a modo demo: poner
-   * `baseUrl` en `/api` y `demoMode` en `true`.
+   * Prefijo común. Sale del environment: por defecto el backend en Render
+   * (`https://estratego-backend.onrender.com/api`); con `ng serve
+   * --configuration local`, `http://localhost:8080/api`. Para volver a modo
+   * demo: poner `apiBaseUrl` en `/api` y `demoMode` en `true`.
    */
-  baseUrl: 'https://estratego-backend.onrender.com/api',
+  baseUrl: environment.apiBaseUrl,
 
   /** true = respuestas simuladas; false = HttpClient real contra Spring Boot. */
   demoMode: false,

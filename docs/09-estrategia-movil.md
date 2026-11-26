@@ -30,12 +30,25 @@ Una pantalla de 5–6" no es un escritorio comprimido. En móvil **no se replica
 | — | Login/Registro: hero reducido a encabezado compacto, pestañas como control segmentado, botón de Google eliminado (era 🎨 prototipo, nunca requisito). | `layout/auth-layout`, `features/auth` |
 | — | Presupuesto de CSS por componente subido a 8 kB (warning) / 16 kB (error) en `angular.json` por los estilos móviles añadidos. | `angular.json` |
 
-## Conexión con el backend (ngrok)
+## Conexión con el backend (Render)
 
-- La URL del backend vive en `src/app/core/api/api.config.ts` (`baseUrl`, `demoMode: false`), igual que en la web. Si el compañero cambia la URL de ngrok, hay que cambiarla **en los dos repos** y luego `npm run build && npx cap sync android`.
-- `capacitor.config.ts` activa **CapacitorHttp**: las peticiones salen por la capa nativa de Android, no por el WebView, así que el CORS del backend no aplica (la app corre en el origen `https://localhost`, que el backend no tiene por qué permitir).
-- Se mantiene el interceptor `ngrok-skip-browser-warning` (sin él, ngrok gratis responde con su página de advertencia en lugar del JSON).
-- Verificado (20-oct-2026, con respuestas simuladas del backend): el login de estudiante y de docente hace `POST {baseUrl}/auth/login` con ese header y navega a su pantalla con la barra inferior.
+- **URL:** `https://estratego-backend.onrender.com/api` (Swagger: `https://estratego-backend.onrender.com/swagger-ui.html`). Es la misma base de datos que se usaba con ngrok. ngrok ya no se usa: se borró el interceptor `ngrok-skip-browser-warning`.
+- **Entornos** (igual que el commit `b79c0f2` del repo web):
+  - `src/environments/environment.ts` → Render. Es el que usan `ng serve`, `ng build`, `ng test` y, por lo tanto, la app Android.
+  - `src/environments/environment.local.ts` → `http://localhost:8080/api` (backend Spring Boot en la máquina). Se activa con `ng serve --configuration local` (o `ng build --configuration local`), que hace el `fileReplacements` definido en `angular.json`.
+  - `api.config.ts` lee `baseUrl: environment.apiBaseUrl` y deja `demoMode: false`.
+- **Por qué se mantiene `CapacitorHttp`** (`capacitor.config.ts`): la app corre en el WebView con origen `https://localhost`, que **no** está en el CORS del backend (solo acepta `http://localhost:4200` y `http://127.0.0.1:4200`). Con CapacitorHttp las peticiones salen por la capa nativa de Android y el CORS no aplica.
+- **Probar en el navegador:** usar `ng serve` (puerto 4200, el que acepta el CORS). `ionic serve` corre en el 8100 y el backend lo bloquea por CORS.
+- **Arranque lento:** Render (plan gratis) duerme el servicio cuando nadie lo usa; la primera petición puede tardar cerca de 1 minuto. El login muestra "Conectando con el servidor, puede tardar hasta un minuto…" si la respuesta tarda más de 5 s (`ESPERA_AVISO_MS` en `login.ts`).
+- **Correos:** en Render no se envían correos (el plan gratis bloquea SMTP). Ningún texto de la app promete que al estudiante le llegará un correo; las contraseñas generadas hay que entregarlas por otro medio mientras tanto.
+- **Errores:** el backend responde `{ message, status, timestamp, errores? }` (400, 404, 405, 413, 415, …, ya no 500 para errores del framework). Todas las pantallas usan `mensajeDeError()` de `src/app/core/api/api-error.ts`: muestra `message` + el detalle `errores[]` como "campo: mensaje"; si no hay `message`, un texto por status (p. ej. 413 "El archivo es demasiado grande"); sin conexión, "No se pudo conectar con el servidor". Nunca el texto técnico de Angular.
+- **Después de cambiar la URL o el código:**
+
+```bash
+npm run build && npx cap sync android
+```
+
+  y luego ▶️ Run en Android Studio (o `cd android && gradlew.bat assembleDebug` para generar el APK).
 
 ## Pendiente / no aplicado
 
@@ -50,4 +63,4 @@ Una pantalla de 5–6" no es un escritorio comprimido. En móvil **no se replica
 ```bash
 npm run build && npx cap sync android && npx cap open android   # Run en un emulador
 ```
-Usuarios demo: `docente@demo.com` / `demo1234`. Los estudiantes se crean desde el docente (manual o Excel en la web).
+Se inicia sesión con las cuentas reales del backend en Render (docente o estudiante). Los estudiantes los crea el docente (manual o Excel en la web). La primera vez del día el login puede tardar hasta un minuto.

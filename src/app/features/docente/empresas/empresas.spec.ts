@@ -56,6 +56,8 @@ describe.runIf(!API_CONFIG.demoMode && API_CONFIG.disponible.listarEstudiantes)(
     http.expectOne(SIMS).flush([
       { id: 1, idUsuarioCoordinador: 9, nombre: 'Sim', fechaInicio: '', fechaFin: '', estado: 'PROGRAMADA' },
     ]);
+    // Los estudiantes se piden desde un effect, cuando ya se conoce el curso de la simulación.
+    fixture.detectChanges();
     http.expectOne(ESTUDIANTES).flush([10, 20, 30].map((id) => ({ id, nombre: `Estudiante ${id}` })));
     http.expectOne(`${SIMS}/1/empresas`).flush([empresa(1), empresa(2, 'MONOUSUARIO')]);
     http.expectOne(`${EMPRESAS}/1/integrantes`).flush([integrante(1, 10, true)]);

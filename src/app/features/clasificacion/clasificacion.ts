@@ -13,6 +13,7 @@ import { PortalEstudianteService } from '../estudiante/services/portal-estudiant
 import { formatearMoneda } from '../simulacion/models/financiero.model';
 import { Clasificacion as ClasificacionDto } from './models/clasificacion.model';
 import { ClasificacionService } from './services/clasificacion.service';
+import { mensajeDeError } from '../../core/api/api-error';
 
 /** Opción del selector, igual para los dos roles. Ids numéricos (como en el backend). */
 interface OpcionSimulacion {
@@ -137,7 +138,7 @@ export class Clasificacion {
       this.simulacionService.listar().subscribe({
         next: (lista) => this.simulaciones.set(lista.map((s) => ({ id: s.id, nombre: s.nombre, estado: s.estado }))),
         error: (err: HttpErrorResponse) =>
-          this.errorSimulaciones.set(err?.error?.message ?? 'No se pudieron cargar las simulaciones.'),
+          this.errorSimulaciones.set(mensajeDeError(err, 'No se pudieron cargar las simulaciones.')),
       });
     } else {
       this.portal.misSimulaciones().subscribe({
@@ -151,7 +152,7 @@ export class Clasificacion {
             })),
           ),
         error: (err: HttpErrorResponse) =>
-          this.errorSimulaciones.set(err?.error?.message ?? 'No se pudieron cargar tus simulaciones.'),
+          this.errorSimulaciones.set(mensajeDeError(err, 'No se pudieron cargar tus simulaciones.')),
       });
     }
   }
@@ -182,7 +183,7 @@ export class Clasificacion {
         }
         const msg: string | undefined = err?.error?.message;
         const esperado = !this.esDocente() && err?.status === 400 && !!msg && AUN_NO_DISPONIBLE.test(msg);
-        this.mensaje.set(msg ?? 'No se pudo cargar la clasificación.');
+        this.mensaje.set(mensajeDeError(err, 'No se pudo cargar la clasificación.'));
         this.estado.set(esperado ? 'no-disponible' : 'error');
       },
     });

@@ -17,6 +17,7 @@ import {
 import { AuthService } from '../../../core/services/auth.service';
 import { CasoActual as CasoActualDto, MiSimulacion } from '../models/portal-estudiante.model';
 import { PortalEstudianteService } from '../services/portal-estudiante.service';
+import { ErrorHttp, mensajeDeError } from '../../../core/api/api-error';
 
 interface IndicadorVista {
   etiqueta: string;
@@ -38,7 +39,6 @@ const FMT_RAZON = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 2, max
 type Fase = 'visualizacion' | 'partida' | 'cierre';
 /** Estado visual de la tarjeta "Opciones de decisión" (distinto de `Fase`). */
 type EstadoOpciones = 'bloqueado' | 'seleccion' | 'resultado';
-type ErrorHttp = { message?: string; error?: { message?: string } };
 
 const ORDEN_FASES: Fase[] = ['visualizacion', 'partida', 'cierre'];
 
@@ -66,7 +66,7 @@ export function aFechaBogota(fecha: string | undefined): number {
 }
 
 function mensaje(err: ErrorHttp, porDefecto: string): string {
-  return err?.error?.message ?? err?.message ?? porDefecto;
+  return mensajeDeError(err, porDefecto);
 }
 
 /**

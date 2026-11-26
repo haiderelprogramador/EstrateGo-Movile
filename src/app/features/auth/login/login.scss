@@ -101,6 +101,28 @@
     border-radius: 50%;
     animation: auth-spin 0.7s linear infinite;
   }
+
+  &__lento {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--bs-radius-sm);
+    background: var(--bs-primary-soft);
+    color: var(--bs-primary-strong);
+    font-size: 0.8rem;
+    line-height: 1.35;
+  }
+  &__lento-spinner {
+    width: 0.95rem;
+    height: 0.95rem;
+    flex: none;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: login-girar 0.8s linear infinite;
+  }
 }
 
 @keyframes auth-spin {
@@ -114,5 +136,11 @@
     .field__control--icon input {
       font-size: 16px;
     }
+  }
+}
+
+@keyframes login-girar {
+  to {
+    transform: rotate(360deg);
   }
 }

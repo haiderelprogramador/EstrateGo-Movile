@@ -9,6 +9,8 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    // HttpClient contra el backend real; el interceptor adjunta el token
+    // cuando exista sesión.
     provideHttpClient(withInterceptors([authInterceptor])),
   ],
 };

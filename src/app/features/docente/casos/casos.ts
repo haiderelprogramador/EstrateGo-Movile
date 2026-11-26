@@ -35,11 +35,11 @@ import { CasoApiService } from './services/caso-api.service';
 import { PLANTILLAS_CASOS, PlantillaCaso } from './plantillas-casos';
 import { Simulacion, SimulacionRequest } from '../simulaciones/models/simulacion.model';
 import { SimulacionService } from '../simulaciones/services/simulacion.service';
+import { ErrorHttp, mensajeDeError } from '../../../core/api/api-error';
 
 type VistaCasos = 'lista' | 'formulario';
 type TabFormulario = 'general' | 'financiera' | 'opciones';
 type ModoDatos = 'manual' | 'excel';
-type ErrorHttp = { message?: string; error?: { message?: string } };
 
 /** Fila de opción editable en el formulario: `id` es solo una clave de UI
  * (para el trackBy); el backend asigna su propio id/orden al guardar. */
@@ -56,7 +56,7 @@ function opcionVacia(id: string): OpcionEdit {
 }
 
 function mensaje(err: ErrorHttp, porDefecto: string): string {
-  return err?.error?.message ?? err?.message ?? porDefecto;
+  return mensajeDeError(err, porDefecto);
 }
 
 /** Agrega los segundos que pide el backend a un valor de `<input type="datetime-local">`. */

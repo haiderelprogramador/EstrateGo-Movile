@@ -70,5 +70,11 @@
         <span>Ingresar a Estratego</span>
       }
     </button>
+    @if (servidorLento()) {
+      <p class="auth-form__lento" role="status" aria-live="polite">
+        <span class="auth-form__lento-spinner" aria-hidden="true"></span>
+        Conectando con el servidor, puede tardar hasta un minuto…
+      </p>
+    }
   </form>
 </div>

@@ -7,9 +7,12 @@ const config: CapacitorConfig = {
   plugins: {
     /**
      * Las peticiones HTTP de la app (HttpClient de Angular) salen por la capa
-     * nativa de Android/iOS en vez del WebView. Así no aplica CORS: el backend
-     * no necesita permitir el origen `https://localhost` de la app, y el túnel
-     * de ngrok recibe la petición igual que desde Postman.
+     * nativa de Android/iOS en vez del WebView. Se mantiene activado porque la
+     * app corre en el origen `https://localhost`, que NO está en el CORS del
+     * backend (solo acepta `http://localhost:4200` y `http://127.0.0.1:4200`):
+     * por la capa nativa no aplica CORS y el backend de Render recibe la
+     * petición igual que desde Postman. En el navegador (`ng serve`, puerto
+     * 4200) este plugin no actúa y el CORS sí aplica.
      */
     CapacitorHttp: {
       enabled: true,

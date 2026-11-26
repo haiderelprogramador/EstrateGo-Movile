@@ -13,11 +13,11 @@ import { EstadoSimulacion, Simulacion, SimulacionRequest } from '../simulaciones
 import { SimulacionService } from '../simulaciones/services/simulacion.service';
 import { Empresa, EmpresaRequest, TipoJugadorEmpresa } from './models/empresa.model';
 import { EmpresaService } from './services/empresa.service';
+import { ErrorHttp, mensajeDeError } from '../../../core/api/api-error';
 
-type ErrorHttp = { message?: string; error?: { message?: string } };
 
 function mensaje(err: ErrorHttp, porDefecto: string): string {
-  return err?.error?.message ?? err?.message ?? porDefecto;
+  return mensajeDeError(err, porDefecto);
 }
 
 /** Estados en los que el backend acepta cambios de empresas e integrantes (400 en los demás). */

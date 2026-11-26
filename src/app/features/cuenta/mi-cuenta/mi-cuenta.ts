@@ -14,6 +14,7 @@ import { Rol } from '../../../core/models/rol.enum';
 import { AuthService } from '../../../core/services/auth.service';
 import { contrasenaSegura, mensajeErrorContrasena } from '../../../core/validators/contrasena.validator';
 import { Alerta } from '../../../shared/components/alerta/alerta';
+import { mensajeDeError } from '../../../core/api/api-error';
 
 function validarContrasenas(grupo: AbstractControl): ValidationErrors | null {
   const actual = grupo.get('contrasenaActual')?.value;
@@ -124,9 +125,9 @@ export class MiCuenta {
         this.verContrasenas.set(false);
         this.mostrandoFormulario.set(false);
       },
-      error: (err: { message?: string; error?: { message?: string } }) => {
+      error: (err) => {
         this.enviando.set(false);
-        this.error.set(err?.error?.message ?? err?.message ?? 'No se pudo cambiar la contraseña.');
+        this.error.set(mensajeDeError(err, 'No se pudo cambiar la contraseña.'));
       },
     });
   }
