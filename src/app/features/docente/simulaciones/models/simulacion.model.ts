@@ -7,6 +7,7 @@ export interface SimulacionRequest {
   nombre: string;
   fechaInicio: string;
   fechaFin?: string;
+  idCurso?: number | null;
 }
 
 /** Simulación tal como la devuelve el backend. */
@@ -17,4 +18,5 @@ export interface Simulacion {
   fechaInicio: string;
   fechaFin: string;
   estado: EstadoSimulacion;
+  idCurso?: number | null;
 }

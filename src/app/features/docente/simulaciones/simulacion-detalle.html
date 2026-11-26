@@ -1,0 +1,106 @@
+<section class="sim-detalle">
+  <a class="sim-detalle__volver"
+    [routerLink]="simulacion()?.idCurso ? ['/docente/cursos', simulacion()?.idCurso] : ['/docente/panel']">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m15 18-6-6 6-6" />
+    </svg>
+    <span>{{ simulacion()?.idCurso ? 'Volver al curso' : 'Mis cursos' }}</span>
+  </a>
+
+  @if (cargando()) {
+    <p class="t-muted">Cargando simulación…</p>
+  } @else if (simulacion(); as s) {
+    <header class="sim-detalle__head">
+      <div class="sim-detalle__titulo-row">
+        <h1 class="t-display">{{ s.nombre }}</h1>
+        <span class="sim-pill" [attr.data-estado]="s.estado">{{ estadosSimulacion[s.estado] }}</span>
+      </div>
+      @if (s.estado === 'BORRADOR' || s.estado === 'PROGRAMADA') {
+        <button type="button" class="btn btn--primario btn--block sim-detalle__cta"
+          [disabled]="ocupado()" (click)="empezar()">
+          {{ ocupado() ? 'Empezando simulación…' : 'Empezar simulación' }}
+        </button>
+      } @else if (s.estado === 'EN_CURSO') {
+        <button type="button" class="btn btn--secundario btn--block sim-detalle__cta"
+          [disabled]="ocupado()" (click)="finalizar()">
+          {{ ocupado() ? 'Finalizando…' : 'Finalizar simulación' }}
+        </button>
+      }
+    </header>
+
+    @if (error(); as msg) {
+      <app-alerta tipo="error" [mensaje]="msg" />
+    }
+
+    <nav class="sim-tabs" aria-label="Secciones de la simulación">
+      <button type="button" [class.is-active]="tab() === 'empresas'" (click)="irA('empresas')">Empresas</button>
+      <button type="button" [class.is-active]="tab() === 'casos'" (click)="irA('casos')">Casos</button>
+      <button type="button" [class.is-active]="tab() === 'ranking'" (click)="irA('ranking')">Ranking</button>
+      <button type="button" [class.is-active]="tab() === 'control'" (click)="irA('control')">Control</button>
+    </nav>
+
+    @switch (tab()) {
+      @case ('empresas') {
+        <app-empresas [idSimulacionFija]="s.id" [idCursoFijo]="s.idCurso ?? null" />
+      }
+      @case ('casos') {
+        <app-casos [idSimulacionFija]="s.id" />
+      }
+      @case ('ranking') {
+        <app-clasificacion [idSimulacionFija]="s.id" />
+      }
+      @case ('control') {
+        <div class="card sim-control">
+          <div class="sim-control__fechas">
+            <div class="sim-control__dato">
+              <span class="sim-control__label">Fecha de inicio</span>
+              <strong>{{ formatearFecha(s.fechaInicio) }}</strong>
+            </div>
+            <div class="sim-control__dato">
+              <span class="sim-control__label">Fecha de fin</span>
+              <strong>{{ formatearFecha(s.fechaFin) }}</strong>
+            </div>
+          </div>
+
+          <div class="sim-control__acciones">
+            @if (s.estado === 'BORRADOR') {
+              <button type="button" class="btn btn--primario" [disabled]="ocupado()" (click)="empezar()">
+                {{ ocupado() ? 'Empezando…' : 'Empezar simulación' }}
+              </button>
+              <button type="button" class="btn btn--secundario" [disabled]="ocupado()" (click)="programar()">
+                Dejar en sala de espera
+              </button>
+              @if (confirmandoEliminar()) {
+                <button type="button" class="btn btn--peligro" [disabled]="ocupado()" (click)="eliminar()">
+                  Confirmar eliminación
+                </button>
+                <button type="button" class="btn btn--ghost" [disabled]="ocupado()"
+                  (click)="confirmandoEliminar.set(false)">
+                  Cancelar
+                </button>
+              } @else {
+                <button type="button" class="btn btn--secundario" [disabled]="ocupado()"
+                  (click)="confirmandoEliminar.set(true)">
+                  Eliminar borrador
+                </button>
+              }
+            } @else if (s.estado === 'PROGRAMADA') {
+              <button type="button" class="btn btn--primario" [disabled]="ocupado()" (click)="iniciar()">
+                {{ ocupado() ? 'Iniciando…' : 'Iniciar simulación' }}
+              </button>
+            } @else if (s.estado === 'EN_CURSO') {
+              <button type="button" class="btn btn--primario" [disabled]="ocupado()" (click)="finalizar()">
+                {{ ocupado() ? 'Finalizando…' : 'Finalizar simulación' }}
+              </button>
+            } @else {
+              <p class="t-muted">Esta simulación ya finalizó. Puedes consultar sus empresas, casos y ranking.</p>
+            }
+          </div>
+        </div>
+      }
+    }
+  } @else if (error(); as msg) {
+    <app-alerta tipo="error" [mensaje]="msg" />
+  }
+</section>

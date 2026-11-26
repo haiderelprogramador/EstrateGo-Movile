@@ -1,150 +1,187 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 
-import { Badge } from '../../../shared/components/badge/badge';
-import { Toggle } from '../../../shared/components/toggle/toggle';
-import { SoloWeb } from '../../../shared/components/solo-web/solo-web';
-import { Casos } from '../casos/casos';
+import { Curso } from '../../../core/models/curso.model';
+import { CursoService } from '../../../core/services/curso.service';
+import { RefrescoService } from '../../../core/services/refresco.service';
+import { Alerta } from '../../../shared/components/alerta/alerta';
 
-type TabPanel = 'periodos' | 'equipos' | 'casos' | 'parametros';
+type ErrorHttp = { status?: number; message?: string; error?: { message?: string } };
 
-interface EntregaEquipo {
-  equipo: string;
-  enviado: boolean;
+export type PortadaId = 'estrategia' | 'finanzas' | 'mercado' | 'operaciones' | 'liderazgo' | 'gerencia';
+
+export interface PortadaCurso {
+  id: PortadaId;
+  etiqueta: string;
 }
 
-interface PasoConfig {
-  n: number;
-  titulo: string;
-  descripcion: string;
-  enlaceTexto: string;
-  /** Ruta externa (routerLink) o tab interno al que lleva la acción del paso. */
-  ruta?: string;
-  tab?: TabPanel;
-  completado: boolean;
-  /** El paso 4 se habilita solo cuando 1-3 están completos. */
-  bloqueado: boolean;
+export const PORTADAS_CURSO: readonly PortadaCurso[] = [
+  { id: 'estrategia', etiqueta: 'Estrategia' },
+  { id: 'finanzas', etiqueta: 'Finanzas' },
+  { id: 'mercado', etiqueta: 'Mercado' },
+  { id: 'operaciones', etiqueta: 'Operaciones' },
+  { id: 'liderazgo', etiqueta: 'Liderazgo' },
+  { id: 'gerencia', etiqueta: 'Gerencia' },
+];
+
+const STORAGE_PORTADAS = 'estratego.curso.portadas';
+
+function mensaje(err: ErrorHttp, porDefecto: string): string {
+  return err?.error?.message ?? err?.message ?? porDefecto;
 }
 
-/**
- * Panel del docente (docs/05, 🎨) con tabs internos.
- *
- * La pestaña "Control de periodos" tiene DOS estados condicionales sobre la
- * misma tarjeta, no dos pantallas: los renderiza `configuracionCompleta`
- * (computado a partir de datos mock: estudiantes cargados + equipos formados +
- * caso activo).
- *
- * Datos mock. Ojo (docs/05): "quién cierra el período" es pregunta abierta —
- * los botones existen solo como UI.
- */
+function leerPortadas(): Record<string, PortadaId> {
+  if (typeof localStorage === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(STORAGE_PORTADAS);
+    return raw ? (JSON.parse(raw) as Record<string, PortadaId>) : {};
+  } catch {
+    return {};
+  }
+}
+
 @Component({
   selector: 'app-panel',
-  imports: [RouterLink, Badge, Toggle, Casos, SoloWeb],
+  imports: [RouterLink, Alerta],
   templateUrl: './panel.html',
   styleUrl: './panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Panel {
-  readonly tab = signal<TabPanel>('periodos');
-  readonly recibiendo = signal(false);
+  private readonly cursoService = inject(CursoService);
+  private readonly router = inject(Router);
+  private readonly refresco = inject(RefrescoService);
 
-  // -- Estado de configuración (mock). Por defecto: sin configurar. --
-  readonly estudiantesCargados = signal(0);
-  readonly equiposFormados = signal(0);
-  readonly casoActivo = signal<string | null>(null);
+  readonly portadas = PORTADAS_CURSO;
+  readonly cursos = this.cursoService.cursos;
 
-  readonly configuracionCompleta = computed(
-    () =>
-      this.estudiantesCargados() > 0 &&
-      this.equiposFormados() > 0 &&
-      this.casoActivo() !== null,
-  );
+  readonly cargando = signal(true);
+  readonly error = signal<string | null>(null);
 
-  readonly pasos = computed<PasoConfig[]>(() => {
-    const p1 = this.estudiantesCargados() > 0;
-    const p2 = this.equiposFormados() > 0;
-    const p3 = this.casoActivo() !== null;
-    return [
-      {
-        n: 1,
-        titulo: 'Cargar estudiantes',
-        descripcion: 'Sube el listado de tu curso vía Excel',
-        enlaceTexto: 'Ir a Carga de estudiantes',
-        ruta: '/docente/estudiantes',
-        completado: p1,
-        bloqueado: false,
-      },
-      {
-        n: 2,
-        titulo: 'Armar empresas',
-        descripcion: 'Crea las empresas de la simulación y asigna sus integrantes',
-        enlaceTexto: 'Ir a Empresas',
-        ruta: '/docente/empresas',
-        completado: p2,
-        bloqueado: false,
-      },
-      {
-        n: 3,
-        titulo: 'Seleccionar el caso activo',
-        descripcion: 'Elige el caso de negocio que van a trabajar',
-        enlaceTexto: 'Ir a Casos',
-        tab: 'casos',
-        completado: p3,
-        bloqueado: false,
-      },
-      {
-        n: 4,
-        titulo: 'Configurar y abrir el período',
-        descripcion: 'Define la fecha de cierre y ábrelo a los equipos',
-        enlaceTexto: 'Se habilita al completar lo anterior',
-        tab: 'periodos',
-        completado: false,
-        bloqueado: !(p1 && p2 && p3),
-      },
-    ];
-  });
+  readonly creando = signal(false);
+  readonly guardando = signal(false);
+  readonly errorCrear = signal<string | null>(null);
+  readonly nombreCurso = signal('');
+  readonly portadaNueva = signal<PortadaId>('estrategia');
 
-  readonly primerPasoPendiente = computed(
-    () => this.pasos().find((p) => !p.completado && !p.bloqueado) ?? this.pasos()[0],
-  );
+  readonly menuAbiertoId = signal<string | null>(null);
+  readonly editandoPortadaId = signal<string | null>(null);
+  readonly portadasGuardadas = signal<Record<string, PortadaId>>(leerPortadas());
 
-  readonly entregas = signal<EntregaEquipo[]>([
-    { equipo: 'Andina Corp.', enviado: true },
-    { equipo: 'NovaTech S.A.', enviado: true },
-    { equipo: 'Grupo Meridian', enviado: true },
-    { equipo: 'Equipo Cóndor', enviado: false },
-    { equipo: 'Vértice Ltda.', enviado: false },
-  ]);
-  readonly entregasEnviadas = computed(() => this.entregas().filter((e) => e.enviado).length);
-
-  irA(tab: TabPanel): void {
-    this.tab.set(tab);
+  constructor() {
+    this.cargar();
+    effect(() => {
+      const tick = this.refresco.tick();
+      if (tick > 0) {
+        untracked(() => this.cargar());
+      }
+    });
   }
 
-  irAPaso(paso: PasoConfig): void {
-    if (paso.bloqueado) {
+  portadaDe(curso: Curso, index: number): PortadaId {
+    const guardada = this.portadasGuardadas()[curso.id];
+    if (guardada) return guardada;
+    const idNum = Number(curso.id);
+    const idx =
+      Number.isInteger(idNum) && idNum > 0
+        ? idNum % PORTADAS_CURSO.length
+        : index % PORTADAS_CURSO.length;
+    return PORTADAS_CURSO[idx].id;
+  }
+
+  seleccionarPortadaCurso(cursoId: string, portada: PortadaId): void {
+    this.portadasGuardadas.update((mapa) => {
+      const siguiente = { ...mapa, [cursoId]: portada };
+      try {
+        localStorage.setItem(STORAGE_PORTADAS, JSON.stringify(siguiente));
+      } catch {
+      }
+      return siguiente;
+    });
+    this.editandoPortadaId.set(null);
+  }
+
+  alternarMenu(ev: Event, cursoId: string): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    this.menuAbiertoId.update((actual) => (actual === cursoId ? null : cursoId));
+  }
+
+  abrirSelectorPortada(ev: Event, cursoId: string): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    this.menuAbiertoId.set(null);
+    this.editandoPortadaId.update((actual) => (actual === cursoId ? null : cursoId));
+  }
+
+  renombrarCurso(ev: Event, curso: Curso): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    this.menuAbiertoId.set(null);
+    const nuevo = window.prompt('Nuevo nombre del curso:', curso.nombre)?.trim();
+    if (!nuevo || nuevo === curso.nombre) return;
+    this.cursoService.modificarNombre(curso.id, nuevo);
+  }
+
+  eliminarCurso(ev: Event, curso: Curso): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    this.menuAbiertoId.set(null);
+    if (!window.confirm(`¿Eliminar el curso "${curso.nombre}"? Sus simulaciones quedarán sin curso asignado.`)) {
       return;
     }
-    if (paso.tab) {
-      this.tab.set(paso.tab);
-    }
+    this.cursoService.eliminarCursoAsync(curso.id).subscribe({
+      error: (err: ErrorHttp) => this.error.set(mensaje(err, 'No se pudo eliminar el curso.')),
+    });
   }
 
-  /**
-   * 🎨 Ayuda de desarrollo (no es parte del diseño): alterna los datos mock
-   * entre "sin configurar" y "simulación activa" para validar ambos estados.
-   */
-  aplicarPreview(completa: boolean): void {
-    if (completa) {
-      this.estudiantesCargados.set(32);
-      this.equiposFormados.set(5);
-      this.casoActivo.set('Expansión regional');
-      this.recibiendo.set(true);
-    } else {
-      this.estudiantesCargados.set(0);
-      this.equiposFormados.set(0);
-      this.casoActivo.set(null);
-      this.recibiendo.set(false);
+  abrirFormulario(): void {
+    this.menuAbiertoId.set(null);
+    this.editandoPortadaId.set(null);
+    this.nombreCurso.set('');
+    this.portadaNueva.set(PORTADAS_CURSO[this.cursos().length % PORTADAS_CURSO.length].id);
+    this.errorCrear.set(null);
+    this.creando.set(true);
+  }
+
+  crearCurso(): void {
+    if (this.guardando()) return;
+    const nombre = this.nombreCurso().trim();
+    if (!nombre) {
+      this.errorCrear.set('Escribe un nombre para el curso.');
+      return;
     }
+
+    const portadaElegida = this.portadaNueva();
+    this.errorCrear.set(null);
+    this.guardando.set(true);
+    this.cursoService.crearCursoAsync(nombre).subscribe({
+      next: (creado) => {
+        this.seleccionarPortadaCurso(creado.id, portadaElegida);
+        this.guardando.set(false);
+        this.creando.set(false);
+        void this.router.navigate(['/docente/cursos', creado.id]);
+      },
+      error: (err: ErrorHttp) => {
+        this.guardando.set(false);
+        this.errorCrear.set(
+          err?.status === 404
+            ? 'El backend en Render todavía está terminando de desplegar /api/docente/cursos.'
+            : mensaje(err, 'No se pudo crear el curso.'),
+        );
+      },
+    });
+  }
+
+  private cargar(): void {
+    this.cargando.set(true);
+    this.error.set(null);
+    this.cursoService.cargar().subscribe({
+      next: () => this.cargando.set(false),
+      error: (err: ErrorHttp) => {
+        this.cargando.set(false);
+        this.error.set(mensaje(err, 'No se pudieron cargar los cursos.'));
+      },
+    });
   }
 }

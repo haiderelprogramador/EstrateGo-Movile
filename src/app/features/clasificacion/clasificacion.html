@@ -1,27 +1,29 @@
 <section class="clasif">
-  <header class="clasif__head">
-    <div>
-      <h1 class="t-display">Clasificación</h1>
-      <p class="clasif__sub">Ranking de empresas por utilidad acumulada en la simulación.</p>
-    </div>
-  </header>
+  @if (idSimulacionFija() === null) {
+    <header class="clasif__head">
+      <div>
+        <h1 class="t-display">Clasificación</h1>
+        <p class="clasif__sub">Ranking de empresas por utilidad acumulada en la simulación.</p>
+      </div>
+    </header>
 
-  <div class="card clasif__sim">
-    <label class="field">
-      <span class="field__label">Simulación</span>
-      <select aria-label="Simulación" (change)="elegirSimulacion($any($event.target).value)">
-        <option value="" [selected]="idSimulacion() === null">Selecciona una simulación</option>
-        @for (s of simulaciones(); track s.id) {
-          <option [value]="s.id" [selected]="s.id === idSimulacion()">
-            {{ s.nombre }} ({{ estadoLegible(s.estado) }})
-          </option>
-        }
-      </select>
-    </label>
-    @if (errorSimulaciones(); as msg) {
-      <app-alerta tipo="error" [mensaje]="msg" />
-    }
-  </div>
+    <div class="card clasif__sim">
+      <label class="field">
+        <span class="field__label">Simulación</span>
+        <select aria-label="Simulación" (change)="elegirSimulacion($any($event.target).value)">
+          <option value="" [selected]="idSimulacion() === null">Selecciona una simulación</option>
+          @for (s of simulaciones(); track s.id) {
+            <option [value]="s.id" [selected]="s.id === idSimulacion()">
+              {{ s.nombre }} ({{ estadoLegible(s.estado) }})
+            </option>
+          }
+        </select>
+      </label>
+      @if (errorSimulaciones(); as msg) {
+        <app-alerta tipo="error" [mensaje]="msg" />
+      }
+    </div>
+  }
 
   @switch (estado()) {
     @case ('sin-simulacion') {

@@ -50,17 +50,15 @@ describe('Login', () => {
     fixture.detectChanges();
     expect(input.type).toBe('password');
 
-    // El toggle no toca el formulario.
     expect(cmp.form.valid).toBe(true);
   });
 
-  it('ofrece el enlace de navegación cruzada hacia el registro', () => {
+  it('no muestra ningún enlace de registro de docente', () => {
     const fixture = TestBed.createComponent(Login);
     fixture.detectChanges();
     const link = (fixture.nativeElement as HTMLElement).querySelector(
-      '.form__switch a',
-    ) as HTMLAnchorElement;
-    expect(link).toBeTruthy();
-    expect(link.getAttribute('href')).toBe('/auth/registro-docente');
+      'a[href*="registro-docente"]',
+    );
+    expect(link).toBeNull();
   });
 });

@@ -1,18 +1,39 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Subscription, interval } from 'rxjs';
 
 import { Badge } from '../../../shared/components/badge/badge';
 import { Alerta } from '../../../shared/components/alerta/alerta';
-import { Kpi } from '../../../shared/components/kpi/kpi';
 import {
   OpcionSeleccion,
   TarjetaSeleccion,
 } from '../../../shared/components/tarjeta-seleccion/tarjeta-seleccion';
 import { CasoEstudiante } from '../../simulacion/models/caso-api.model';
-import { describirImpacto, formatearMoneda } from '../../simulacion/models/financiero.model';
+import {
+  calcularFinanciero,
+  describirImpacto,
+  formatearMoneda,
+  previsualizarImpacto,
+} from '../../simulacion/models/financiero.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { CasoActual as CasoActualDto, MiSimulacion } from '../models/portal-estudiante.model';
 import { PortalEstudianteService } from '../services/portal-estudiante.service';
+
+interface IndicadorVista {
+  etiqueta: string;
+  valor: string;
+  estado: 'ok' | 'alerta' | 'neutro';
+}
+
+interface FilaComparativa {
+  etiqueta: string;
+  antes: string;
+  despues: string;
+  delta: string;
+  signo: 'positivo' | 'negativo' | 'neutro';
+}
+
+const FMT_PCT = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
+const FMT_RAZON = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 type Fase = 'visualizacion' | 'partida' | 'cierre';
 /** Estado visual de la tarjeta "Opciones de decisión" (distinto de `Fase`). */
@@ -22,7 +43,8 @@ type ErrorHttp = { message?: string; error?: { message?: string } };
 const ORDEN_FASES: Fase[] = ['visualizacion', 'partida', 'cierre'];
 
 /** Cada cuánto se recalculan fase y cuenta regresiva contra el reloj (ms). */
-const INTERVALO_RELOJ_MS = 5000;
+const INTERVALO_RELOJ_MS = 1000;
+const INTERVALO_SIGUIENTE_CASO_MS = 6000;
 
 /**
  * El backend manda `fechaVisualizacion`/`fechaInicioPartida`/`fechaFinPartida`
@@ -78,7 +100,7 @@ const ESTADOS_SIMULACION: Record<string, string> = {
 
 @Component({
   selector: 'app-caso-actual',
-  imports: [Badge, Alerta, Kpi, TarjetaSeleccion],
+  imports: [Badge, Alerta, TarjetaSeleccion],
   templateUrl: './caso-actual.html',
   styleUrl: './caso-actual.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -93,6 +115,7 @@ export class CasoActual implements OnDestroy {
    * (confirmado en vivo, 02-oct-2026: devuelve una FINALIZADA aunque haya
    * otras EN_CURSO con caso activo).
    */
+  readonly idSimulacionFija = input<number | null>(null);
   readonly simulaciones = signal<MiSimulacion[]>([]);
   /** Simulación pedida explícitamente (selector o la recordada); `undefined` = la que elija el backend. */
   private readonly idSolicitada = signal<number | undefined>(undefined);
@@ -112,6 +135,135 @@ export class CasoActual implements OnDestroy {
   /** Impacto financiero de la opción elegida, en líneas legibles (vacío si no tenía). */
   readonly detalleImpacto = computed(() => describirImpacto(this.decisionActual()?.impacto));
 
+  readonly financieroInicial = computed(() => this.datos()?.financieroEmpresa?.inicial ?? null);
+
+  readonly totalesIniciales = computed(() => {
+    const ini = this.financieroInicial();
+    if (ini) {
+      return {
+        activoTotal: ini.activoTotal,
+        pasivoTotal: ini.pasivoTotal,
+        patrimonio: ini.patrimonio,
+        utilidadNeta: ini.utilidadNeta,
+      };
+    }
+    return this.caso()?.financiero ?? null;
+  });
+
+  readonly indicadoresAnalisis = computed<IndicadorVista[]>(() => {
+    const ini = this.financieroInicial();
+    if (!ini || (ini.ventasNetas <= 0 && ini.activoTotal <= 0)) return [];
+    const ind = calcularFinanciero(ini).indicadores;
+    const lista: IndicadorVista[] = [];
+    if (ind.margenNeto !== null) {
+      const pct = ind.margenNeto * 100;
+      lista.push({
+        etiqueta: 'Margen neto',
+        valor: `${FMT_PCT.format(pct)}%`,
+        estado: pct < 5 ? 'alerta' : pct >= 10 ? 'ok' : 'neutro',
+      });
+    }
+    if (ind.endeudamiento !== null) {
+      const pct = ind.endeudamiento * 100;
+      lista.push({
+        etiqueta: 'Endeudamiento',
+        valor: `${FMT_PCT.format(pct)}%`,
+        estado: pct > 50 ? 'alerta' : pct <= 40 ? 'ok' : 'neutro',
+      });
+    }
+    if (ind.razonCorriente !== null) {
+      lista.push({
+        etiqueta: 'Razón corriente',
+        valor: `${FMT_RAZON.format(ind.razonCorriente)}x`,
+        estado: ind.razonCorriente < 1.2 ? 'alerta' : ind.razonCorriente >= 1.5 ? 'ok' : 'neutro',
+      });
+    }
+    if (ind.pruebaAcida !== null) {
+      lista.push({
+        etiqueta: 'Prueba ácida',
+        valor: `${FMT_RAZON.format(ind.pruebaAcida)}x`,
+        estado: ind.pruebaAcida < 1 ? 'alerta' : 'ok',
+      });
+    }
+    return lista;
+  });
+
+  readonly estadoResultadosInicial = computed(() => {
+    const ini = this.financieroInicial();
+    if (!ini || ini.ventasNetas <= 0) return [];
+    return [
+      { etiqueta: 'Ventas netas', valor: formatearMoneda(ini.ventasNetas) },
+      { etiqueta: 'Costo de ventas', valor: formatearMoneda(ini.costoVentas) },
+      { etiqueta: 'Gastos de administración', valor: formatearMoneda(ini.gastosAdministracion) },
+      { etiqueta: 'Gastos de ventas', valor: formatearMoneda(ini.gastosVentas) },
+      { etiqueta: 'Gastos financieros', valor: formatearMoneda(ini.gastosFinancieros) },
+      { etiqueta: 'Impuesto de renta', valor: formatearMoneda(ini.impuestoRenta) },
+    ];
+  });
+
+  readonly balanceInicial = computed(() => {
+    const ini = this.financieroInicial();
+    if (!ini || ini.activoTotal <= 0) return [];
+    return [
+      { etiqueta: 'Efectivo', valor: formatearMoneda(ini.efectivo) },
+      { etiqueta: 'Cuentas por cobrar', valor: formatearMoneda(ini.cuentasPorCobrar) },
+      { etiqueta: 'Inventarios', valor: formatearMoneda(ini.inventarios) },
+      { etiqueta: 'Propiedad, planta y equipo', valor: formatearMoneda(ini.propiedadPlantaEquipo) },
+      { etiqueta: 'Cuentas por pagar', valor: formatearMoneda(ini.cuentasPorPagar) },
+      { etiqueta: 'Deuda corto plazo', valor: formatearMoneda(ini.obligacionesFinancierasCortoPlazo) },
+      { etiqueta: 'Deuda largo plazo', valor: formatearMoneda(ini.obligacionesFinancierasLargoPlazo) },
+    ];
+  });
+
+  readonly comparativaFinanciera = computed<FilaComparativa[]>(() => {
+    const ini = this.financieroInicial();
+    if (!ini) return [];
+    const fin = this.datos()?.financieroEmpresa?.final;
+    const impacto = this.decisionActual()?.impacto;
+
+    let utilAntes = ini.utilidadNeta;
+    let utilDespues: number | null = null;
+    let patAntes = ini.patrimonio;
+    let patDespues: number | null = null;
+    let efAntes = ini.efectivo;
+    let efDespues: number | null = null;
+
+    if (fin) {
+      utilDespues = fin.utilidadNeta;
+      patDespues = fin.patrimonio;
+      efDespues = fin.efectivo;
+    } else if (impacto && (ini.ventasNetas > 0 || ini.activoTotal > 0)) {
+      const prev = previsualizarImpacto(ini, impacto);
+      utilAntes = prev.utilidadNetaAntes;
+      utilDespues = prev.utilidadNetaDespues;
+      patAntes = prev.patrimonioAntes;
+      patDespues = prev.patrimonioDespues;
+      efAntes = prev.efectivoAntes;
+      efDespues = prev.efectivoDespues;
+    }
+
+    if (utilDespues === null || patDespues === null || efDespues === null) return [];
+
+    const fila = (etiqueta: string, antes: number, despues: number): FilaComparativa => {
+      const diff = Math.round(despues - antes);
+      const signo: FilaComparativa['signo'] = diff > 0 ? 'positivo' : diff < 0 ? 'negativo' : 'neutro';
+      const delta = diff === 0 ? 'Sin cambio' : diff > 0 ? `+${formatearMoneda(diff)}` : formatearMoneda(diff);
+      return {
+        etiqueta,
+        antes: formatearMoneda(Math.round(antes)),
+        despues: formatearMoneda(Math.round(despues)),
+        delta,
+        signo,
+      };
+    };
+
+    return [
+      fila('Utilidad neta', utilAntes, utilDespues),
+      fila('Patrimonio', patAntes, patDespues),
+      fila('Efectivo', efAntes, efDespues),
+    ];
+  });
+
   /** Reloj reactivo: se actualiza solo cada `INTERVALO_RELOJ_MS` (ver `ngOnDestroy`). */
   private readonly ahora = signal(Date.now());
   private readonly relojSub: Subscription = interval(INTERVALO_RELOJ_MS).subscribe(() =>
@@ -129,6 +281,44 @@ export class CasoActual implements OnDestroy {
     { key: 'partida', label: 'Partida' },
     { key: 'cierre', label: 'Cierre' },
   ];
+
+  readonly mostrarTiempoTerminado = signal(false);
+  readonly buscandoSiguiente = signal(false);
+  readonly avisoSiguiente = signal<string | null>(null);
+
+  readonly restantePartidaMs = computed(() => {
+    const c = this.caso();
+    if (!c) return NaN;
+    return aFechaBogota(c.fechaFinPartida) - this.ahora();
+  });
+
+  readonly tiempoRestanteTexto = computed(() => {
+    const ms = this.restantePartidaMs();
+    if (!Number.isFinite(ms) || ms <= 0) return '00:00';
+    const c = formatearCuenta(ms);
+    if (Number(c.dias) > 0) return `${Number(c.dias)}d ${c.horas}:${c.min}:${c.seg}`;
+    if (Number(c.horas) > 0) return `${c.horas}:${c.min}:${c.seg}`;
+    return `${c.min}:${c.seg}`;
+  });
+
+  readonly urgenciaTiempo = computed<'normal' | 'alerta' | 'critico'>(() => {
+    const ms = this.restantePartidaMs();
+    if (!Number.isFinite(ms)) return 'normal';
+    if (ms <= 15_000) return 'critico';
+    if (ms <= 60_000) return 'alerta';
+    return 'normal';
+  });
+
+  readonly textoPenalizacion = computed(() => {
+    const c = this.caso();
+    if (!c) return 'Penalización aplicada';
+    const min = c.penalizacionMin;
+    const max = c.penalizacionMax;
+    if (min != null && max != null) {
+      return min === max ? `-${min}%` : `-${min}% a -${max}%`;
+    }
+    return 'Penalización por no decidir';
+  });
 
   /** Cuenta regresiva hasta el inicio de la partida (solo aplica en fase "visualizacion"). */
   readonly cuenta = computed(() => {
@@ -193,8 +383,11 @@ export class CasoActual implements OnDestroy {
    */
   readonly vistaMovilManual = signal<'caso' | 'decision' | null>(null);
   readonly vistaMovil = computed<'caso' | 'decision'>(
-    () => this.vistaMovilManual() ?? (this.estadoOpciones() === 'bloqueado' ? 'caso' : 'decision'),
+    () => this.vistaMovilManual() ?? (this.estadoOpciones() === 'resultado' ? 'decision' : 'caso'),
   );
+
+  private pollingSiguienteSub: Subscription | null = null;
+  private ultimaFaseObservada: { idCaso: number; fase: Fase } | null = null;
 
   constructor() {
     this.cargar(this.leerSimulacionRecordada());
@@ -202,6 +395,44 @@ export class CasoActual implements OnDestroy {
       next: (lista) => this.simulaciones.set(lista),
       // Sin la lista no hay selector; el resto de la pantalla funciona igual.
       error: () => this.simulaciones.set([]),
+    });
+
+    effect(() => {
+      const fija = this.idSimulacionFija();
+      if (fija !== null) {
+        untracked(() => this.cargar(fija));
+      }
+    });
+
+    effect(() => {
+      const c = this.caso();
+      const faseActual = this.fase();
+      const yaDecidio = this.decisionActual() !== null;
+      if (!c) {
+        this.ultimaFaseObservada = null;
+        return;
+      }
+      if (
+        this.ultimaFaseObservada &&
+        this.ultimaFaseObservada.idCaso === c.id &&
+        this.ultimaFaseObservada.fase === 'partida' &&
+        faseActual === 'cierre' &&
+        !yaDecidio
+      ) {
+        untracked(() => this.mostrarTiempoTerminado.set(true));
+      }
+      this.ultimaFaseObservada = { idCaso: c.id, fase: faseActual };
+    });
+
+    effect(() => {
+      const enResultado = this.estadoOpciones() === 'resultado' && this.caso() !== null;
+      untracked(() => {
+        if (enResultado) {
+          this.iniciarPollingSiguiente();
+        } else {
+          this.detenerPollingSiguiente();
+        }
+      });
     });
   }
 
@@ -248,8 +479,55 @@ export class CasoActual implements OnDestroy {
     return ORDEN_FASES.indexOf(key) < ORDEN_FASES.indexOf(this.fase());
   }
 
+  cerrarOverlayTiempo(): void {
+    this.mostrarTiempoTerminado.set(false);
+    this.buscarSiguienteCaso(false);
+  }
+
+  buscarSiguienteCaso(manual = true): void {
+    const idSim = this.idSimulacionFija() ?? this.datos()?.idSimulacion ?? this.idSolicitada();
+    const idCasoActual = this.caso()?.id ?? null;
+    if (this.buscandoSiguiente()) return;
+
+    if (manual) {
+      this.buscandoSiguiente.set(true);
+      this.avisoSiguiente.set(null);
+    }
+
+    this.portal.casoActual(idSim).subscribe({
+      next: (dto) => {
+        this.buscandoSiguiente.set(false);
+        if (dto && dto.caso.id !== idCasoActual) {
+          this.mostrarTiempoTerminado.set(false);
+          this.avisoSiguiente.set(null);
+          this.vistaMovilManual.set(null);
+          this.eleccion.set('');
+          this.datos.set(dto);
+        } else if (manual) {
+          this.avisoSiguiente.set('Aún no hay un siguiente caso activo. Te avisaremos automáticamente en cuanto el docente lo abra.');
+        }
+      },
+      error: () => {
+        this.buscandoSiguiente.set(false);
+      },
+    });
+  }
+
+  private iniciarPollingSiguiente(): void {
+    if (this.pollingSiguienteSub) return;
+    this.pollingSiguienteSub = interval(INTERVALO_SIGUIENTE_CASO_MS).subscribe(() => {
+      this.buscarSiguienteCaso(false);
+    });
+  }
+
+  private detenerPollingSiguiente(): void {
+    this.pollingSiguienteSub?.unsubscribe();
+    this.pollingSiguienteSub = null;
+  }
+
   ngOnDestroy(): void {
     this.relojSub.unsubscribe();
+    this.detenerPollingSiguiente();
   }
 
   private cargar(idSimulacion?: number): void {

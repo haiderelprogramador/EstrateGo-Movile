@@ -1,0 +1,147 @@
+@if (conteoInicio(); as num) {
+  <div class="conteo-overlay" role="status" aria-live="assertive">
+    <img class="conteo-overlay__logo" src="logo-estratego.svg" alt="Estratego" width="60" height="60" />
+    <p class="conteo-overlay__sim">{{ simulacion()?.nombreSimulacion }}</p>
+    <div class="conteo-overlay__num num">{{ num }}</div>
+    <p class="conteo-overlay__sub">Preparando partida…</p>
+  </div>
+}
+
+<section class="est-sim">
+  <div class="est-sim__top">
+    <a class="est-sim__volver" routerLink="/estudiante/simulaciones">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6" />
+      </svg>
+      <span>Mis simulaciones</span>
+    </a>
+
+    @if (!cargando() && simulacion() && !enSalaEspera()) {
+      @if (enPartida()) {
+        <span class="estado-pill estado-pill--vivo">
+          <span class="estado-pill__dot" aria-hidden="true"></span>
+          En partida
+        </span>
+      } @else {
+        <span class="estado-pill">Finalizada</span>
+      }
+    }
+  </div>
+
+  @if (error(); as msg) {
+    <app-alerta tipo="error" [mensaje]="msg" />
+  }
+
+  @if (cargando()) {
+    <p class="t-muted">Cargando simulación…</p>
+  } @else if (simulacion(); as s) {
+    @if (enSalaEspera()) {
+      <article class="card lobby">
+        <img class="lobby__logo" src="logo-estratego.svg" alt="Estratego" width="56" height="56" />
+        <h1 class="lobby__titulo">{{ s.nombreSimulacion }}</h1>
+        <div class="lobby__estado">
+          <span class="lobby__pulso" aria-hidden="true"></span>
+          <span>Esperando a que el docente inicie la partida…</span>
+        </div>
+        <p class="lobby__nota">Entrarás automáticamente en cuanto inicie. No necesitas recargar.</p>
+      </article>
+
+      <article class="card equipo-card">
+        <header class="equipo-card__head">
+          <div>
+            <span class="equipo-card__codigo num">{{ s.codigoEmpresa }}</span>
+            <h2 class="equipo-card__nombre">{{ s.nombreEmpresa }}</h2>
+          </div>
+          <span class="equipo-card__rol" [class.is-lider]="s.esLider">
+            {{ s.esLider ? '★ Líder' : 'Integrante' }}
+          </span>
+        </header>
+
+        @if (empresa(); as emp) {
+          @if (emp.estrategia) {
+            <p class="equipo-card__estrategia">{{ emp.estrategia }}</p>
+          }
+          @if (emp.integrantes.length > 0) {
+            <ul class="equipo-lista">
+              @for (m of emp.integrantes; track m.id) {
+                <li class="equipo-item">
+                  <span class="equipo-item__avatar" aria-hidden="true">{{ inicial(m.nombre) }}</span>
+                  <div class="equipo-item__info">
+                    <strong>{{ m.nombre }}</strong>
+                    <small>{{ m.correo }}</small>
+                  </div>
+                  @if (m.esLider) {
+                    <span class="equipo-item__lider">★ Líder</span>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        }
+      </article>
+    } @else {
+      <header class="est-sim__head">
+        <h1 class="t-display">{{ s.nombreSimulacion }}</h1>
+        <p class="est-sim__empresa">
+          <span class="num">{{ s.codigoEmpresa }}</span> · {{ s.nombreEmpresa }}
+          · <strong>{{ s.esLider ? 'Líder' : 'Integrante' }}</strong>
+        </p>
+      </header>
+
+      @if (finalizada()) {
+        <app-clasificacion [idSimulacionFija]="s.idSimulacion" />
+      } @else {
+        <nav class="est-tabs" aria-label="Secciones de la simulación">
+          <button type="button" [class.is-active]="tab() === 'caso'" (click)="irA('caso')">Caso</button>
+          <button type="button" [class.is-active]="tab() === 'equipo'" (click)="irA('equipo')">Mi equipo</button>
+        </nav>
+
+        @switch (tab()) {
+          @case ('caso') {
+            <app-caso-actual [idSimulacionFija]="s.idSimulacion" />
+          }
+          @case ('equipo') {
+            <article class="card equipo-card">
+              <header class="equipo-card__head">
+                <div>
+                  <span class="equipo-card__codigo num">{{ s.codigoEmpresa }}</span>
+                  <h2 class="equipo-card__nombre">{{ s.nombreEmpresa }}</h2>
+                </div>
+                <span class="equipo-card__rol" [class.is-lider]="s.esLider">
+                  {{ s.esLider ? '★ Líder' : 'Integrante' }}
+                </span>
+              </header>
+
+              @if (empresa(); as emp) {
+                @if (emp.estrategia) {
+                  <p class="equipo-card__estrategia">{{ emp.estrategia }}</p>
+                }
+                @if (emp.integrantes.length > 0) {
+                  <ul class="equipo-lista">
+                    @for (m of emp.integrantes; track m.id) {
+                      <li class="equipo-item">
+                        <span class="equipo-item__avatar" aria-hidden="true">{{ inicial(m.nombre) }}</span>
+                        <div class="equipo-item__info">
+                          <strong>{{ m.nombre }}</strong>
+                          <small>{{ m.correo }}</small>
+                        </div>
+                        @if (m.esLider) {
+                          <span class="equipo-item__lider">★ Líder</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="t-muted">Sin integrantes registrados.</p>
+                }
+              } @else {
+                <p class="t-muted">Cargando integrantes del equipo…</p>
+              }
+            </article>
+          }
+        }
+      }
+    }
+  }
+</section>

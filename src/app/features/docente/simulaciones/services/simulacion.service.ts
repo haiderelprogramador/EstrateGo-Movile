@@ -23,8 +23,9 @@ export class SimulacionService {
   private readonly http = inject(HttpClient);
   private readonly base = apiUrl(API_CONFIG.endpoints.simulacionesDocente);
 
-  listar(): Observable<Simulacion[]> {
-    return this.http.get<Simulacion[]>(this.base);
+  listar(idCurso?: number | null): Observable<Simulacion[]> {
+    const url = idCurso ? `${this.base}?idCurso=${idCurso}` : this.base;
+    return this.http.get<Simulacion[]>(url);
   }
 
   obtener(id: number): Observable<Simulacion> {

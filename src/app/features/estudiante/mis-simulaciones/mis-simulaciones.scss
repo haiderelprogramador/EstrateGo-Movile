@@ -1,0 +1,211 @@
+.mis-sims {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+
+  &__head h1 {
+    margin: 0;
+  }
+
+  &__vacio {
+    padding: 2rem 1.25rem 2.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.65rem;
+
+    &-img {
+      width: 11.5rem;
+      height: auto;
+      display: block;
+      margin-bottom: 0.25rem;
+      mix-blend-mode: multiply;
+    }
+
+    strong {
+      font-size: 1rem;
+      color: var(--bs-foreground);
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.86rem;
+      max-width: 22rem;
+    }
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(19.5rem, 100%), 1fr));
+    gap: 0.95rem;
+  }
+}
+
+.sim-card {
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: var(--bs-foreground);
+  transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--bs-primary);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  }
+
+  &:active {
+    transform: scale(0.99);
+  }
+
+  &__banner {
+    position: relative;
+    overflow: hidden;
+    padding: 0.95rem 1.15rem 1.1rem;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.65rem;
+    min-height: 6.25rem;
+    background: linear-gradient(135deg, #151c30 0%, #243256 100%);
+
+    &[data-tema='finanzas'] {
+      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+    }
+    &[data-tema='mercado'] {
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+    }
+    &[data-tema='gerencia'] {
+      background: linear-gradient(135deg, #334155 0%, #475569 100%);
+    }
+  }
+
+  &__ilust {
+    position: absolute;
+    right: 0.2rem;
+    bottom: -0.25rem;
+    width: 8rem;
+    height: 5.5rem;
+    color: #ffffff;
+    pointer-events: none;
+  }
+
+  &__estado {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+
+    &[data-estado='EN_CURSO'] {
+      background: #16a34a;
+      color: #ffffff;
+    }
+  }
+
+  &__pulso {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: #ffffff;
+    animation: sim-pulse 1.4s ease-in-out infinite;
+  }
+
+  &__nombre {
+    position: relative;
+    z-index: 1;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.25;
+    max-width: 78%;
+  }
+
+  &__docente {
+    position: relative;
+    z-index: 1;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.85);
+    margin-top: -0.35rem;
+  }
+
+  &__body {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.9rem 1.15rem;
+  }
+
+  &__empresa {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+
+    strong {
+      font-size: 0.92rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__codigo {
+    font-size: 0.72rem;
+    color: var(--bs-muted);
+  }
+
+  &__rol {
+    flex: none;
+    padding: 0.22rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: #e2e8f0;
+    color: #334155;
+
+    &.is-lider {
+      background: var(--bs-primary-soft);
+      color: var(--bs-primary-strong);
+    }
+  }
+
+  &__foot {
+    padding: 0.65rem 1.15rem;
+    border-top: 1px solid var(--bs-border);
+  }
+
+  &__cta {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--bs-primary);
+  }
+}
+
+@keyframes sim-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+@media (max-width: 720px) {
+  .mis-sims__head h1 {
+    font-size: 1.45rem;
+  }
+}

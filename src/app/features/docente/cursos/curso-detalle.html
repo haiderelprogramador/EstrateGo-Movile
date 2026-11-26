@@ -1,0 +1,258 @@
+<section class="curso-det">
+  <div class="curso-det__top">
+    <a class="curso-det__volver" routerLink="/docente/panel">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6" />
+      </svg>
+      <span>Cursos</span>
+    </a>
+
+    @if (!confirmandoEliminar()) {
+      <button type="button" class="btn btn--ghost btn--sm curso-det__eliminar"
+        (click)="confirmandoEliminar.set(true)">
+        Eliminar curso
+      </button>
+    }
+  </div>
+
+  @if (confirmandoEliminar()) {
+    <div class="card curso-det__confirmar" role="alertdialog" aria-label="Confirmar eliminación de curso">
+      <p>¿Eliminar el curso <strong>{{ curso()?.nombre }}</strong>? Sus simulaciones quedarán sin curso asignado.</p>
+      <div class="curso-det__confirmar-acciones">
+        <button type="button" class="btn btn--ghost btn--sm" [disabled]="eliminandoCurso()"
+          (click)="confirmandoEliminar.set(false)">
+          Cancelar
+        </button>
+        <button type="button" class="btn btn--peligro btn--sm" [disabled]="eliminandoCurso()"
+          (click)="eliminarCurso()">
+          {{ eliminandoCurso() ? 'Eliminando…' : 'Sí, eliminar' }}
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (errorCurso(); as msg) {
+    <app-alerta tipo="error" [mensaje]="msg" />
+  }
+
+  <header class="curso-det__head">
+    <h1 class="t-display">{{ curso()?.nombre ?? 'Curso' }}</h1>
+    <p class="curso-det__meta">
+      {{ estudiantes().length }} {{ estudiantes().length === 1 ? 'estudiante' : 'estudiantes' }} ·
+      {{ simulaciones().length }} {{ simulaciones().length === 1 ? 'simulación' : 'simulaciones' }}
+    </p>
+  </header>
+
+  <nav class="curso-tabs" aria-label="Secciones del curso">
+    <button type="button" [class.is-active]="tab() === 'simulaciones'" (click)="irA('simulaciones')">
+      Simulaciones ({{ simulaciones().length }})
+    </button>
+    <button type="button" [class.is-active]="tab() === 'estudiantes'" (click)="irA('estudiantes')">
+      Estudiantes ({{ estudiantes().length }})
+    </button>
+  </nav>
+
+  @if (tab() === 'simulaciones') {
+    <div class="curso-bloque">
+      @if (!creandoSim()) {
+        <button type="button" class="btn btn--primario curso-bloque__cta" (click)="abrirNuevaSim()">
+          + Nueva simulación en este curso
+        </button>
+      }
+
+      @if (creandoSim()) {
+        <div class="card nueva-sim">
+          <p class="nueva-sim__titulo">Nueva simulación</p>
+          <label class="field">
+            <span class="field__label">Nombre</span>
+            <input type="text" [value]="simNombre()" (input)="simNombre.set($any($event.target).value)"
+              placeholder="Ej. Parcial 1 · 2026" />
+          </label>
+
+          <div class="field">
+            <span class="field__label">Duración de la partida</span>
+            <div class="duracion-pills" role="group" aria-label="Duración de la simulación">
+              @for (d of duracionesSim; track d.etiqueta) {
+                <button type="button" class="duracion-pill" [class.is-activa]="duracionSim() === d.valor"
+                  [attr.aria-pressed]="duracionSim() === d.valor" (click)="duracionSim.set(d.valor)">
+                  {{ d.etiqueta }}
+                </button>
+              }
+            </div>
+          </div>
+
+          @if (duracionSim() === 'custom') {
+            <div class="nueva-sim__campos">
+              <label class="field">
+                <span class="field__label">Fecha de inicio</span>
+                <input type="datetime-local" [value]="simInicio()"
+                  (input)="simInicio.set($any($event.target).value)" />
+              </label>
+              <label class="field">
+                <span class="field__label">Fecha de fin (opcional)</span>
+                <input type="datetime-local" [value]="simFin()"
+                  (input)="simFin.set($any($event.target).value)" />
+              </label>
+            </div>
+          }
+
+          @if (errorCrearSim(); as msg) {
+            <app-alerta tipo="error" [mensaje]="msg" />
+          }
+          <div class="nueva-sim__acciones">
+            <button type="button" class="btn btn--ghost btn--sm" [disabled]="guardandoSim()"
+              (click)="creandoSim.set(false)">Cancelar</button>
+            <button type="button" class="btn btn--primario btn--sm" [disabled]="guardandoSim()"
+              (click)="crearSimulacion()">
+              {{ guardandoSim() ? 'Creando…' : 'Crear simulación' }}
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (errorSims(); as msg) {
+        <app-alerta tipo="error" [mensaje]="msg" />
+      }
+
+      @if (cargandoSims()) {
+        <p class="t-muted">Cargando simulaciones…</p>
+      } @else if (simulaciones().length === 0) {
+        <div class="card curso-vacio">
+          <img class="curso-vacio__img" src="ilustracion-estratego.jpg" alt="" width="170" height="170" aria-hidden="true" />
+          <strong>Sin simulaciones en este curso</strong>
+          <p class="t-muted">Crea la primera simulación para armar empresas con los estudiantes de este curso.</p>
+        </div>
+      } @else {
+        <div class="sim-grid">
+          @for (s of simulaciones(); track s.id) {
+            <a class="card sim-rect" [routerLink]="['/docente/simulaciones', s.id]">
+              <div class="sim-rect__top">
+                <strong class="sim-rect__nombre">{{ s.nombre }}</strong>
+                <span class="sim-rect__estado" [attr.data-estado]="s.estado">
+                  {{ estadosSimulacion[s.estado] }}
+                </span>
+              </div>
+              <div class="sim-rect__bottom">
+                <span class="sim-rect__fecha">
+                  @if (formatearFechaCorta(s.fechaInicio); as fIni) {
+                    Inicio: {{ fIni }}
+                  } @else {
+                    Abrir simulación
+                  }
+                </span>
+                <span class="sim-rect__flecha" aria-hidden="true">→</span>
+              </div>
+            </a>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="curso-bloque">
+      <div class="est-toolbar">
+        <input type="search" class="est-buscar" [value]="filtroEst()"
+          (input)="filtroEst.set($any($event.target).value)"
+          placeholder="Buscar por nombre, correo o cédula…" />
+        <div class="est-toolbar__acciones">
+          @if (!agregandoManual()) {
+            <button type="button" class="btn btn--secundario est-btn" (click)="abrirAgregarManual()">
+              + Agregar manual
+            </button>
+          }
+          <label class="btn btn--primario est-subir est-btn" [class.is-disabled]="subiendoExcel()">
+            <input type="file" accept=".xlsx,.xls" [disabled]="subiendoExcel()" (change)="subirExcel($event)" />
+            <span>{{ subiendoExcel() ? 'Subiendo…' : '+ Cargar Excel' }}</span>
+          </label>
+        </div>
+      </div>
+
+      @if (agregandoManual()) {
+        <div class="card nueva-sim">
+          <p class="nueva-sim__titulo">Agregar estudiante manualmente</p>
+          <div class="nueva-sim__campos">
+            <label class="field">
+              <span class="field__label">Nombre completo</span>
+              <input type="text" [value]="estNombre()" (input)="estNombre.set($any($event.target).value)"
+                placeholder="Ej. Ana María Torres" />
+            </label>
+            <label class="field">
+              <span class="field__label">Correo electrónico</span>
+              <input type="email" inputmode="email" [value]="estCorreo()"
+                (input)="estCorreo.set($any($event.target).value)" placeholder="ana@universidad.edu" />
+            </label>
+            <label class="field">
+              <span class="field__label">Número de identificación</span>
+              <input type="text" inputmode="numeric" [value]="estId()"
+                (input)="estId.set($any($event.target).value)" placeholder="Ej. 1045123456" />
+            </label>
+            <label class="field">
+              <span class="field__label">Edad (opcional)</span>
+              <input type="number" min="1" max="120" [value]="estEdad()"
+                (input)="estEdad.set($any($event.target).value)" placeholder="Ej. 20" />
+            </label>
+            <label class="field">
+              <span class="field__label">Género (opcional)</span>
+              <select [value]="estGenero()" (change)="estGenero.set($any($event.target).value)">
+                <option value="">Sin especificar</option>
+                <option value="F">Femenino (F)</option>
+                <option value="M">Masculino (M)</option>
+              </select>
+            </label>
+          </div>
+          @if (errorManual(); as msg) {
+            <app-alerta tipo="error" [mensaje]="msg" />
+          }
+          <div class="nueva-sim__acciones">
+            <button type="button" class="btn btn--ghost btn--sm" [disabled]="guardandoManual()"
+              (click)="agregandoManual.set(false)">Cancelar</button>
+            <button type="button" class="btn btn--primario btn--sm" [disabled]="guardandoManual()"
+              (click)="guardarEstudianteManual()">
+              {{ guardandoManual() ? 'Guardando…' : 'Agregar estudiante' }}
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (mensajeExcel(); as msg) {
+        <app-alerta tipo="exito" [mensaje]="msg" />
+      }
+      @if (errorEst(); as msg) {
+        <app-alerta tipo="error" [mensaje]="msg" />
+      }
+
+      @if (cargandoEst()) {
+        <p class="t-muted">Cargando estudiantes…</p>
+      } @else if (estudiantesFiltrados().length === 0) {
+        <div class="card curso-vacio">
+          @if (estudiantes().length === 0) {
+            <img class="curso-vacio__img" src="ilustracion-estratego.jpg" alt="" width="170" height="170" aria-hidden="true" />
+          }
+          <strong>{{ estudiantes().length === 0 ? 'Este curso aún no tiene estudiantes' : 'Sin resultados' }}</strong>
+          <p class="t-muted">
+            {{
+              estudiantes().length === 0
+                ? 'Sube el listado en Excel (.xlsx) para agregarlos a este curso.'
+                : 'No se encontraron estudiantes que coincidan con tu búsqueda.'
+            }}
+          </p>
+        </div>
+      } @else {
+        <ul class="est-lista">
+          @for (e of estudiantesFiltrados(); track e.id) {
+            <li class="card est-card">
+              <span class="est-card__avatar" aria-hidden="true">{{ inicial(e.nombre) }}</span>
+              <div class="est-card__info">
+                <strong>{{ e.nombre }}</strong>
+                <small>{{ e.correo }}</small>
+                @if (e.numeroIdentificacion) {
+                  <small class="num">ID: {{ e.numeroIdentificacion }}</small>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</section>

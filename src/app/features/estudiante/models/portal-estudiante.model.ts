@@ -78,6 +78,7 @@ export interface MiSimulacion {
   nombreEmpresa: string;
   departamento: string;
   esLider: boolean;
+  nombreDocente?: string | null;
 }
 
 /**

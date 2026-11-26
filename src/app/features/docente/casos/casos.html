@@ -11,12 +11,12 @@
 
     @if (cargando()) {
       <p class="t-muted">Cargando casos…</p>
-    } @else if (casos().length === 0) {
-      <p class="t-muted">Todavía no hay casos creados.</p>
+    } @else if (casosVisibles().length === 0) {
+      <p class="t-muted">Todavía no hay casos creados{{ idSimulacionFija() !== null ? ' en esta simulación' : '' }}.</p>
     } @else {
     <!-- Móvil: tarjetas con la acción rápida "Activar" (🎨 docs/09 §1 y §3) -->
     <ul class="casos-movil solo-movil">
-      @for (c of casos(); track c.id) {
+      @for (c of casosVisibles(); track c.id) {
         <li class="card caso-card">
           <div class="caso-card__info">
             <strong>{{ c.nombre }}</strong>
@@ -42,7 +42,7 @@
           <tr><th>Caso</th><th>Simulación</th><th>Tipo</th><th>Estado</th><th></th></tr>
         </thead>
         <tbody>
-          @for (c of casos(); track c.id) {
+          @for (c of casosVisibles(); track c.id) {
             <tr>
               <td>{{ c.nombre }}</td>
               <td>{{ nombreSimulacion(c.idSimulacion) }}</td>
@@ -219,6 +219,19 @@
                 Rango, no un valor fijo — cada equipo puede recibir un efecto distinto dentro de este rango
                 (docs/02 §6).
               </p>
+            </div>
+
+            <div class="field field--full">
+              <span class="field__label">Tiempo rápido de respuesta (para partida en vivo)</span>
+              <div class="duracion-caso-pills" role="group" aria-label="Tiempo rápido de respuesta">
+                @for (d of duracionesCaso; track d.minutos) {
+                  <button type="button" class="duracion-caso-pill"
+                    [class.is-activa]="duracionCasoActiva() === d.minutos"
+                    (click)="aplicarDuracionCaso(d.minutos)">
+                    {{ d.etiqueta }}
+                  </button>
+                }
+              </div>
             </div>
 
             <label class="field">

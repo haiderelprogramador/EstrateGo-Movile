@@ -1,14 +1,9 @@
 <div class="shell">
   <aside class="sidebar">
     <div class="sidebar__brand">
-      <span class="sidebar__logo" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
-        </svg>
-      </span>
+      <img class="sidebar__logo-img" src="logo-estratego.svg" alt="" width="34" height="34" aria-hidden="true" />
       <span class="sidebar__brand-text">
-        <strong>BizSim</strong>
+        <strong>Estratego</strong>
         <small>Simulador gerencial</small>
       </span>
     </div>
@@ -53,47 +48,95 @@
     </div>
   </aside>
 
-  <div class="shell__main" appDeslizarActualizar (actualizar)="recargar()">
+  <div class="shell__main" [class.shell__main--sin-bottom]="itemsMovil().length === 0"
+    appDeslizarActualizar (actualizar)="recargar()">
     <div class="refresco" [class.is-activo]="refrescando()" aria-hidden="true">
       <span class="refresco__spinner"></span>
     </div>
 
     <header class="topbar">
-      <app-badge [variante]="esDocente() ? 'docente' : 'estudiante'" [punto]="true">
-        {{ esDocente() ? 'Docente / Admin' : 'Estudiante' }}
-      </app-badge>
-      <app-badge variante="trimestre">{{ trimestre() }}</app-badge>
-      <button type="button" class="topbar__theme" (click)="alternarTema()"
-        [attr.aria-pressed]="temaOscuro()" aria-label="Cambiar tema">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
-        </svg>
-      </button>
-      <!-- En móvil el sidebar (y con él "Mi cuenta" y "Cerrar sesión") no se muestra: viven aquí. -->
-      <a class="topbar__theme topbar__logout solo-movil" routerLink="/mi-cuenta" routerLinkActive="is-active"
-        aria-label="Mi cuenta">
-        <app-icono nombre="settings" />
+      <a class="topbar__brand solo-movil" [routerLink]="esDocente() ? '/docente/panel' : '/estudiante/simulaciones'"
+        (click)="cerrarMenuMovil()">
+        <img class="topbar__logo-img" src="logo-estratego.svg" alt="" width="32" height="32" aria-hidden="true" />
+        <strong>Estratego</strong>
       </a>
-      <button type="button" class="topbar__theme topbar__logout solo-movil" (click)="salir()"
-        aria-label="Cerrar sesión">
-        <app-icono nombre="logout" />
+
+      <app-badge class="solo-escritorio" [variante]="esDocente() ? 'docente' : 'estudiante'" [punto]="true">
+        {{ esDocente() ? 'Docente' : 'Estudiante' }}
+      </app-badge>
+      <app-badge class="solo-escritorio" variante="trimestre">{{ trimestre() }}</app-badge>
+
+      <button type="button" class="topbar__menu-btn solo-movil" (click)="alternarMenuMovil()"
+        [attr.aria-expanded]="menuMovilAbierto()" aria-label="Abrir menú">
+        @if (menuMovilAbierto()) {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+          <span>Cerrar</span>
+        } @else {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" x2="20" y1="6" y2="6" />
+            <line x1="4" x2="20" y1="12" y2="12" />
+            <line x1="4" x2="20" y1="18" y2="18" />
+          </svg>
+          <span>Menú</span>
+        }
       </button>
     </header>
+
+    @if (menuMovilAbierto()) {
+      <div class="drawer-backdrop solo-movil" (click)="cerrarMenuMovil()" aria-hidden="true"></div>
+      <aside class="mobile-drawer solo-movil" role="dialog" aria-modal="true" aria-label="Menú de navegación">
+        <div class="mobile-drawer__user">
+          <span class="mobile-drawer__avatar" aria-hidden="true">{{ iniciales() }}</span>
+          <div class="mobile-drawer__user-info">
+            <strong>{{ usuario()?.nombre ?? 'Invitado' }}</strong>
+            <small>{{ usuario()?.correo || (esDocente() ? 'Docente' : 'Estudiante') }}</small>
+          </div>
+        </div>
+
+        @if (itemsMenuMovil().length > 0) {
+          <nav class="mobile-drawer__nav">
+            @for (item of itemsMenuMovil(); track item.ruta) {
+              <a class="mobile-drawer__link" [routerLink]="item.ruta" routerLinkActive="is-active"
+                (click)="cerrarMenuMovil()">
+                <app-icono [nombre]="item.icono" />
+                <span>{{ item.texto }}</span>
+              </a>
+            }
+          </nav>
+        }
+
+        <div class="mobile-drawer__actions">
+          <a class="mobile-drawer__link" routerLink="/mi-cuenta" routerLinkActive="is-active"
+            (click)="cerrarMenuMovil()">
+            <app-icono nombre="settings" />
+            <span>Mi cuenta</span>
+          </a>
+          <button type="button" class="mobile-drawer__link mobile-drawer__link--danger" (click)="salir()">
+            <app-icono nombre="logout" />
+            <span>Cerrar sesión</span>
+          </button>
+        </div>
+      </aside>
+    }
 
     <main class="shell__content">
       <router-outlet />
     </main>
   </div>
 
-  <!-- Navegación inferior (solo móvil): las 3 pantallas principales del rol,
-       al alcance del pulgar. 🎨 docs/09 §2. -->
-  <nav class="bottom-nav solo-movil" aria-label="Navegación principal">
-    @for (item of itemsMovil(); track item.ruta) {
-      <a class="bottom-nav__item" [routerLink]="item.ruta" routerLinkActive="is-active">
-        <app-icono [nombre]="item.icono" />
-        <span>{{ item.corto ?? item.texto }}</span>
-      </a>
-    }
-  </nav>
+  @if (itemsMovil().length > 0) {
+    <nav class="bottom-nav solo-movil" aria-label="Navegación principal">
+      @for (item of itemsMovil(); track item.ruta) {
+        <a class="bottom-nav__item" [routerLink]="item.ruta" routerLinkActive="is-active"
+          (click)="cerrarMenuMovil()">
+          <app-icono [nombre]="item.icono" />
+          <span>{{ item.corto ?? item.texto }}</span>
+        </a>
+      }
+    </nav>
+  }
 </div>

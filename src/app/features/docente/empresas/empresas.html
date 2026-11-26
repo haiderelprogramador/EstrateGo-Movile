@@ -1,72 +1,83 @@
 <section class="empresas">
-  <header class="empresas__head">
-    <h1 class="t-display">Empresas</h1>
-    <p class="empresas__sub">Arma las empresas de una simulación y asigna sus integrantes.</p>
-  </header>
+  @if (idSimulacionFija() === null) {
+    <header class="empresas__head">
+      <h1 class="t-display">Empresas</h1>
+      <p class="empresas__sub">Arma las empresas de una simulación y asigna sus integrantes.</p>
+    </header>
 
-  <div class="card empresas__sim">
-    <label class="field">
-      <span class="field__label">Simulación</span>
-      <div class="selector-sim">
-        <select aria-label="Simulación" (change)="elegirSimulacion($any($event.target).value)">
-          <option value="" [selected]="idSimulacion() === null">Selecciona una simulación</option>
-          @for (s of simulaciones(); track s.id) {
-            <option [value]="s.id" [selected]="s.id === idSimulacion()">
-              {{ s.nombre }} ({{ estadosSimulacion[s.estado] }})
-            </option>
-          }
-        </select>
+    <div class="card empresas__sim">
+      <div class="empresas__sim-head">
+        <span class="field__label">Simulaciones</span>
         @if (!creandoSimulacion()) {
-          <button type="button" class="btn btn--secundario" (click)="abrirNuevaSimulacion()">
+          <button type="button" class="btn btn--secundario btn--sm" (click)="abrirNuevaSimulacion()">
             + Nueva simulación
           </button>
         }
       </div>
-    </label>
-    @if (errorSimulaciones(); as msg) {
-      <app-alerta tipo="error" [mensaje]="msg" />
-    }
 
-    @if (creandoSimulacion()) {
-      <div class="nueva-sim">
-        <p class="nueva-sim__titulo">Nueva simulación</p>
-        <div class="nueva-sim__campos">
-          <label class="field">
-            <span class="field__label">Nombre</span>
-            <input type="text" [value]="nuevaSimNombre()" (input)="nuevaSimNombre.set($any($event.target).value)"
-              placeholder="Ej. Gerencia 2026-2" />
-          </label>
-          <label class="field">
-            <span class="field__label">Inicio</span>
-            <input type="datetime-local" [value]="nuevaSimInicio()"
-              (input)="nuevaSimInicio.set($any($event.target).value)" />
-          </label>
-          <label class="field">
-            <span class="field__label">Fin</span>
-            <input type="datetime-local" [value]="nuevaSimFin()" (input)="nuevaSimFin.set($any($event.target).value)" />
-          </label>
+      @if (simulaciones().length === 0 && !errorSimulaciones()) {
+        <p class="t-muted empresas__sim-vacio">Todavía no hay simulaciones creadas.</p>
+      } @else if (simulaciones().length > 0) {
+        <div class="sim-lista" role="group" aria-label="Simulaciones">
+          @for (s of simulaciones(); track s.id) {
+            <button type="button" class="sim-card" [class.is-activa]="s.id === idSimulacion()"
+              [attr.aria-pressed]="s.id === idSimulacion()" (click)="elegirSimulacion(s.id.toString())">
+              <span class="sim-card__info">
+                <strong class="sim-card__nombre">{{ s.nombre }}</strong>
+              </span>
+              <span class="sim-card__estado" [attr.data-estado]="s.estado">
+                {{ estadosSimulacion[s.estado] }}
+              </span>
+            </button>
+          }
         </div>
-        @if (errorNuevaSimulacion(); as msg) {
-          <app-alerta tipo="error" [mensaje]="msg" />
-        }
-        <div class="nueva-sim__acciones">
-          <button type="button" class="btn btn--ghost btn--sm" [disabled]="guardandoSimulacion()"
-            (click)="creandoSimulacion.set(false)">Cancelar</button>
-          <button type="button" class="btn btn--primario btn--sm" [disabled]="guardandoSimulacion()"
-            (click)="crearSimulacion()">
-            {{ guardandoSimulacion() ? 'Creando…' : 'Crear simulación' }}
-          </button>
-        </div>
-      </div>
-    }
-
-    @if (simulacion(); as s) {
-      @if (!editable()) {
-        <app-alerta tipo="info"
-          [mensaje]="'La simulación está ' + estadosSimulacion[s.estado] + ': las empresas y sus integrantes ya no se pueden modificar.'" />
       }
+
+      @if (errorSimulaciones(); as msg) {
+        <app-alerta tipo="error" [mensaje]="msg" />
+      }
+
+      @if (creandoSimulacion()) {
+        <div class="nueva-sim">
+          <p class="nueva-sim__titulo">Nueva simulación</p>
+          <div class="nueva-sim__campos">
+            <label class="field">
+              <span class="field__label">Nombre</span>
+              <input type="text" [value]="nuevaSimNombre()" (input)="nuevaSimNombre.set($any($event.target).value)"
+                placeholder="Ej. Gerencia 2026-2" />
+            </label>
+            <label class="field">
+              <span class="field__label">Inicio</span>
+              <input type="datetime-local" [value]="nuevaSimInicio()"
+                (input)="nuevaSimInicio.set($any($event.target).value)" />
+            </label>
+            <label class="field">
+              <span class="field__label">Fin</span>
+              <input type="datetime-local" [value]="nuevaSimFin()" (input)="nuevaSimFin.set($any($event.target).value)" />
+            </label>
+          </div>
+          @if (errorNuevaSimulacion(); as msg) {
+            <app-alerta tipo="error" [mensaje]="msg" />
+          }
+          <div class="nueva-sim__acciones">
+            <button type="button" class="btn btn--ghost btn--sm" [disabled]="guardandoSimulacion()"
+              (click)="creandoSimulacion.set(false)">Cancelar</button>
+            <button type="button" class="btn btn--primario btn--sm" [disabled]="guardandoSimulacion()"
+              (click)="crearSimulacion()">
+              {{ guardandoSimulacion() ? 'Creando…' : 'Crear simulación' }}
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  @if (simulacion(); as s) {
+    @if (!editable()) {
+      <app-alerta tipo="info"
+        [mensaje]="'La simulación está ' + estadosSimulacion[s.estado] + ': las empresas y sus integrantes ya no se pueden modificar.'" />
     }
-  </div>
+  }
 
   @if (idSimulacion() === null) {
     <p class="t-muted">Elige una simulación para ver y armar sus empresas.</p>

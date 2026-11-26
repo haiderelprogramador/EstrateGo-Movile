@@ -211,8 +211,8 @@ describe('CasoActual', () => {
 
     expect(fixture.componentInstance.fase()).toBe('partida'); // el caso NO cerró
     expect(fixture.componentInstance.estadoOpciones()).toBe('resultado');
-    const kpi = (fixture.nativeElement as HTMLElement).querySelector('app-kpi');
-    expect(kpi).toBeTruthy();
+    const resultado = (fixture.nativeElement as HTMLElement).querySelector('.resultado-card');
+    expect(resultado).toBeTruthy();
   });
 
   it('bloqueado sin cuenta regresiva cuando no es líder (puedeDecidir false) aunque ya esté en partida', () => {
@@ -233,7 +233,7 @@ describe('CasoActual', () => {
     expect(fixture.componentInstance.fase()).toBe('cierre');
     expect(fixture.componentInstance.estadoOpciones()).toBe('resultado');
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('app-kpi')).toBeFalsy();
+    expect(host.querySelector('.resultado-card')).toBeFalsy();
     expect(host.textContent).toContain('penalización por defecto');
   });
 
@@ -246,7 +246,7 @@ describe('CasoActual', () => {
     );
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelectorAll('.revisada')).toHaveLength(3);
-    expect(host.querySelector('app-kpi')).toBeTruthy();
+    expect(host.querySelector('.resultado-card')).toBeTruthy();
     expect(host.textContent).toContain('Utilidad neta +25000');
   });
 
@@ -263,7 +263,9 @@ describe('CasoActual', () => {
     const detalle = (fixture.nativeElement as HTMLElement).querySelector<HTMLDetailsElement>('details.detalle-financiero')!;
     expect(detalle.open).toBe(false);
     expect(detalle.querySelector('summary')!.textContent).toContain('Ver detalle financiero');
-    const lineas = [...detalle.querySelectorAll('li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
+    const lineas = [...detalle.querySelectorAll('li')].map((li) =>
+      [li.querySelector('span')!.textContent!.trim(), li.querySelector('strong')!.textContent!.trim()].join(': '),
+    );
     expect(lineas).toEqual(['Ventas netas: +15%', 'Gastos financieros: +$30.000']);
   });
 

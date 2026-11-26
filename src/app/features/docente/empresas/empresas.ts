@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin, map, of } from 'rxjs';
+import { Subscription, forkJoin, map, of } from 'rxjs';
 
 import { Alerta } from '../../../shared/components/alerta/alerta';
 import { Badge } from '../../../shared/components/badge/badge';
@@ -78,7 +78,7 @@ function formIntegranteVacio(): FormIntegrante {
   styleUrl: './empresas.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Empresas {
+export class Empresas implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly simulacionService = inject(SimulacionService);
@@ -90,9 +90,11 @@ export class Empresas {
   readonly estadosSimulacion = ESTADOS_SIMULACION;
 
   // -- Simulación -------------------------------------------------------------
+  readonly idSimulacionFija = input<number | null>(null);
+  readonly idCursoFijo = input<number | null | undefined>(undefined);
   readonly simulaciones = signal<Simulacion[]>([]);
   readonly errorSimulaciones = signal<string | null>(null);
-  readonly idSimulacion = toSignal(
+  private readonly idSimulacionRuta = toSignal(
     this.route.queryParamMap.pipe(
       map((p) => {
         const id = Number(p.get('simulacion'));
@@ -101,6 +103,7 @@ export class Empresas {
     ),
     { initialValue: null },
   );
+  readonly idSimulacion = computed(() => this.idSimulacionFija() ?? this.idSimulacionRuta());
   readonly simulacion = computed(() => this.simulaciones().find((s) => s.id === this.idSimulacion()) ?? null);
   /** Solo en BORRADOR/PROGRAMADA se puede crear/editar/borrar empresas e integrantes. */
   readonly editable = computed(() => {
@@ -155,17 +158,43 @@ export class Empresas {
   /** Error de una acción dentro de una tarjeta, por id de empresa. */
   readonly erroresEmpresa = signal<Record<number, string>>({});
 
+  private estudiantesSub: Subscription | null = null;
+
   constructor() {
     this.cargarSimulaciones();
-    this.estudianteService.listar().subscribe({
-      next: (lista) => this.estudiantes.set(lista),
-      error: (err: ErrorHttp) =>
-        this.errorEstudiantes.set(mensaje(err, 'No se pudieron cargar los estudiantes.')),
+
+    let ultimoCursoCargado: number | null | undefined = undefined;
+    effect(() => {
+      const fijo = this.idCursoFijo();
+      const sim = this.simulacion();
+      if (fijo === undefined && this.idSimulacion() !== null && !sim) {
+        return;
+      }
+      const idCurso = fijo !== undefined ? fijo : (sim?.idCurso ?? null);
+      if (idCurso === ultimoCursoCargado) {
+        return;
+      }
+      ultimoCursoCargado = idCurso;
+      untracked(() => this.cargarEstudiantes(idCurso));
     });
 
     effect(() => {
       const id = this.idSimulacion();
       untracked(() => this.cargarEmpresas(id));
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.estudiantesSub?.unsubscribe();
+  }
+
+  private cargarEstudiantes(idCurso: number | null): void {
+    this.estudiantesSub?.unsubscribe();
+    this.errorEstudiantes.set(null);
+    this.estudiantesSub = this.estudianteService.listar(idCurso ? String(idCurso) : undefined).subscribe({
+      next: (lista) => this.estudiantes.set(lista),
+      error: (err: ErrorHttp) =>
+        this.errorEstudiantes.set(mensaje(err, 'No se pudieron cargar los estudiantes.')),
     });
   }
 

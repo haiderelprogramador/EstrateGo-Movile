@@ -1,0 +1,338 @@
+.conteo-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: linear-gradient(160deg, #151c30 0%, #0b1430 65%, #080f24 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  text-align: center;
+
+  &__logo {
+    width: 3.75rem;
+    height: 3.75rem;
+    border-radius: 14px;
+    margin-bottom: 0.5rem;
+  }
+
+  &__sim {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  &__num {
+    font-size: 5.5rem;
+    font-weight: 800;
+    line-height: 1;
+    color: #ffffff;
+    animation: conteo-pop 0.9s ease-out infinite;
+  }
+
+  &__sub {
+    margin: 0;
+    font-size: 0.88rem;
+    color: rgba(255, 255, 255, 0.65);
+  }
+}
+
+@keyframes conteo-pop {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.4;
+  }
+  35% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.est-sim {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  &__volver {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.6rem 0.3rem 0.35rem;
+    border-radius: 9px;
+    border: 1px solid var(--bs-border);
+    background: var(--bs-surface);
+    color: var(--bs-foreground);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--bs-surface-2);
+    }
+  }
+
+  &__head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+
+    h1 {
+      margin: 0;
+      font-size: 1.3rem;
+      line-height: 1.2;
+    }
+  }
+
+  &__empresa {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--bs-muted);
+
+    strong {
+      color: var(--bs-foreground);
+    }
+  }
+}
+
+.estado-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: #e2e8f0;
+  color: #334155;
+
+  &--vivo {
+    background: var(--bs-success-soft);
+    color: var(--bs-success);
+  }
+
+  &__dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--bs-success);
+    animation: lobby-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+.lobby {
+  padding: 2rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.85rem;
+
+  &__logo {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 14px;
+  }
+
+  &__titulo {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--bs-foreground);
+  }
+
+  &__estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    background: var(--bs-primary-soft);
+    color: var(--bs-primary-strong);
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  &__pulso {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--bs-primary);
+    animation: lobby-pulse 1.4s ease-in-out infinite;
+  }
+
+  &__nota {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--bs-muted);
+    max-width: 20rem;
+  }
+}
+
+@keyframes lobby-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.75);
+  }
+}
+
+.est-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border-radius: 12px;
+  background: #e8ecf2;
+
+  button {
+    min-height: 2.55rem;
+    padding: 0.45rem 0.5rem;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--bs-muted);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+
+    &.is-active {
+      background: var(--bs-surface);
+      color: var(--bs-foreground);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+  }
+}
+
+.equipo-card {
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  &__codigo {
+    font-size: 0.74rem;
+    color: var(--bs-muted);
+  }
+
+  &__nombre {
+    margin: 0.1rem 0 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--bs-foreground);
+  }
+
+  &__rol {
+    flex: none;
+    padding: 0.22rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: #e2e8f0;
+    color: #334155;
+
+    &.is-lider {
+      background: var(--bs-primary-soft);
+      color: var(--bs-primary-strong);
+    }
+  }
+
+  &__estrategia {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--bs-muted);
+    line-height: 1.45;
+  }
+}
+
+.equipo-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--bs-border);
+}
+
+.equipo-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--bs-border);
+
+  &:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  &__avatar {
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border-radius: 9px;
+    background: var(--bs-surface-2);
+    border: 1px solid var(--bs-border);
+    color: var(--bs-foreground);
+    font-weight: 700;
+    font-size: 0.86rem;
+    flex: none;
+  }
+
+  &__info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+
+    strong {
+      font-size: 0.88rem;
+      color: var(--bs-foreground);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    small {
+      font-size: 0.75rem;
+      color: var(--bs-muted);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__lider {
+    flex: none;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    background: var(--bs-primary-soft);
+    color: var(--bs-primary-strong);
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+}

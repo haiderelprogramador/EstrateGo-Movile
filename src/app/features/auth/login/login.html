@@ -1,15 +1,21 @@
 <div class="auth-form">
   <header class="auth-form__head">
-    <h2 class="auth-form__title">Bienvenido de nuevo</h2>
-    <p class="auth-form__sub">Ingresa para continuar con tu simulación.</p>
+    <h2 class="auth-form__title">Iniciar sesión</h2>
   </header>
-
 
   <form class="form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
     <label class="field">
       <span class="field__label">Correo electrónico</span>
-      <input type="email" formControlName="correo" autocomplete="username"
-        placeholder="tu@universidad.edu" />
+      <span class="field__control field__control--icon">
+        <svg class="field__icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+          aria-hidden="true">
+          <rect width="20" height="16" x="2" y="4" rx="2" />
+          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+        </svg>
+        <input type="email" inputmode="email" formControlName="correo" autocomplete="username"
+          placeholder="tu@universidad.edu" />
+      </span>
       @if (form.controls.correo.touched && form.controls.correo.invalid) {
         <span class="field__error">Ingresa un correo válido.</span>
       }
@@ -17,7 +23,13 @@
 
     <label class="field">
       <span class="field__label">Contraseña</span>
-      <span class="field__control">
+      <span class="field__control field__control--icon">
+        <svg class="field__icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+          aria-hidden="true">
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
         <input [type]="verContrasena() ? 'text' : 'password'" formControlName="contrasena"
           autocomplete="current-password" placeholder="••••••••" />
         <button type="button" class="field__toggle" [attr.aria-pressed]="verContrasena()"
@@ -45,29 +57,18 @@
       }
     </label>
 
-    <div class="auth-form__role">
-      <span class="field__label">Ingresar como</span>
-      <div class="auth-form__role-opts" role="group" aria-label="Ingresar como">
-        <button type="button" [class.is-active]="rolPreferido() === 'ESTUDIANTE'"
-          (click)="rolPreferido.set('ESTUDIANTE')">Estudiante</button>
-        <button type="button" [class.is-active]="rolPreferido() === 'DOCENTE'"
-          (click)="rolPreferido.set('DOCENTE')">Docente</button>
-      </div>
-      <a class="auth-form__forgot" routerLink="/auth/login" fragment="recuperar">¿Olvidaste tu contraseña?</a>
-    </div>
-
     @if (error(); as msg) {
       <app-alerta tipo="error" [mensaje]="msg" />
     }
 
-    <button type="submit" class="btn btn--primario btn--block" [disabled]="enviando()">
-      {{ enviando() ? 'Entrando…' : 'Iniciar sesión' }}
-      @if (!enviando()) { <span aria-hidden="true">→</span> }
+    <button type="submit" class="btn btn--primario btn--block auth-form__submit"
+      [disabled]="enviando()">
+      @if (enviando()) {
+        <span class="auth-form__spinner" aria-hidden="true"></span>
+        <span>Verificando…</span>
+      } @else {
+        <span>Ingresar a Estratego</span>
+      }
     </button>
-
-    <p class="form__switch">
-      ¿No tienes cuenta?
-      <a class="link-btn" routerLink="/auth/registro-docente">Regístrate aquí</a>
-    </p>
   </form>
 </div>

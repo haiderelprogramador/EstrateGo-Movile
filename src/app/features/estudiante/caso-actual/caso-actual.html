@@ -1,4 +1,31 @@
-@if (simulaciones().length > 1) {
+@if (mostrarTiempoTerminado()) {
+  <div class="tiempo-fin-overlay" role="alertdialog" aria-modal="true" aria-label="Tiempo terminado">
+    <div class="tiempo-fin-card">
+      <div class="tiempo-fin-card__icono" aria-hidden="true">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="13" r="8" />
+          <path d="M12 9v4l2 2" />
+          <path d="M5 3 2 6M22 6l-3-3M10 2h4" />
+        </svg>
+      </div>
+      <h2 class="tiempo-fin-card__titulo">¡Tiempo terminado!</h2>
+      <p class="tiempo-fin-card__sub">Tu equipo no envió una decisión antes del cierre.</p>
+
+      <div class="tiempo-fin-card__penalizacion">
+        <span class="tiempo-fin-card__pen-label">Penalización aplicada</span>
+        <strong class="tiempo-fin-card__pen-val num">{{ textoPenalizacion() }}</strong>
+      </div>
+
+      <button type="button" class="btn btn--primario btn--block tiempo-fin-card__btn"
+        (click)="cerrarOverlayTiempo()">
+        Continuar →
+      </button>
+    </div>
+  </div>
+}
+
+@if (idSimulacionFija() === null && simulaciones().length > 1) {
   <label class="selector-simulacion">
     <span class="selector-simulacion__label">Simulación</span>
     <select [disabled]="cargando()" (change)="elegirSimulacion(+$any($event.target).value)">
@@ -19,7 +46,8 @@
   <p class="t-muted">Cargando…</p>
 } @else if (caso(); as c) {
   <section class="caso">
-    <header class="card stepper-card">
+    @if (idSimulacionFija() === null) {
+      <header class="card stepper-card">
       <div class="stepper">
         @for (f of fasesOrden; track f.key; let i = $index) {
           <div class="stepper__step" [class.is-active]="fase() === f.key" [class.is-done]="esPasada(f.key)">
@@ -56,25 +84,28 @@
         }
       </div>
     </header>
+    }
 
-    <!-- Móvil: la pantalla se recorre en 2 pasos (🎨 docs/09 §4) -->
-    <nav class="pasos-movil solo-movil" aria-label="Pasos">
-      <button type="button" [class.is-active]="vistaMovil() === 'caso'" (click)="vistaMovilManual.set('caso')">
-        <span class="pasos-movil__num">1</span> El caso
-      </button>
-      <button type="button" [class.is-active]="vistaMovil() === 'decision'" (click)="vistaMovilManual.set('decision')">
-        <span class="pasos-movil__num">2</span> Tu decisión
-      </button>
-    </nav>
+    @if (fase() === 'partida') {
+      <div class="timer-bar" [attr.data-urgencia]="decisionActual() ? 'normal' : urgenciaTiempo()" role="timer" aria-live="polite">
+        <span class="timer-bar__label">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="13" r="8" />
+            <path d="M12 9v4l2 2" />
+            <path d="M10 2h4" />
+          </svg>
+          <span>{{ decisionActual() ? 'Cierre de la ronda en' : 'Tiempo restante' }}</span>
+        </span>
+        <strong class="timer-bar__val num">{{ tiempoRestanteTexto() }}</strong>
+      </div>
+    }
 
     <div class="caso__grid">
       <div class="caso__col" [class.is-oculto-movil]="vistaMovil() !== 'caso'">
         <div class="card">
-          <h2 class="t-title">Información general</h2>
-          <div class="empresa">
-            <span class="empresa__nombre">{{ c.nombre }}</span>
-            <span class="badge-tipo">{{ c.tipo }}</span>
-          </div>
+          <span class="badge-tipo">{{ c.tipo }}</span>
+          <h2 class="caso-titulo">{{ c.nombre }}</h2>
           <div class="dato">
             <span class="dato__label t-eyebrow">Misión</span>
             <p class="dato__texto">{{ c.mision || '—' }}</p>
@@ -86,35 +117,91 @@
         </div>
 
         <div class="card">
-          <h2 class="t-title">Información financiera inicial</h2>
-          <p class="financiero__sub">Período 0 · situación de arranque</p>
-          <div class="financiero__grid">
-            <div class="financiero__item">
-              <span class="financiero__label">Activo total</span>
-              <span class="financiero__val num">{{ moneda(c.financiero.activoTotal) }}</span>
+          <h2 class="t-title">Situación financiera</h2>
+          <p class="financiero__sub">
+            {{ financieroInicial()?.origen === 'heredado' ? 'Heredada del período anterior' : 'Situación inicial de tu empresa' }}
+          </p>
+          @if (totalesIniciales(); as fin) {
+            <div class="financiero__grid">
+              <div class="financiero__item">
+                <span class="financiero__label">Activo total</span>
+                <span class="financiero__val num">{{ moneda(fin.activoTotal) }}</span>
+              </div>
+              <div class="financiero__item">
+                <span class="financiero__label">Pasivo total</span>
+                <span class="financiero__val num">{{ moneda(fin.pasivoTotal) }}</span>
+              </div>
+              <div class="financiero__item">
+                <span class="financiero__label">Patrimonio</span>
+                <span class="financiero__val num">{{ moneda(fin.patrimonio) }}</span>
+              </div>
+              <div class="financiero__item">
+                <span class="financiero__label">Utilidad neta</span>
+                <span class="financiero__val num">{{ moneda(fin.utilidadNeta) }}</span>
+              </div>
             </div>
-            <div class="financiero__item">
-              <span class="financiero__label">Pasivo total</span>
-              <span class="financiero__val num">{{ moneda(c.financiero.pasivoTotal) }}</span>
+          }
+
+          @if (indicadoresAnalisis().length > 0) {
+            <div class="indicadores">
+              <span class="indicadores__titulo t-eyebrow">Indicadores clave</span>
+              <div class="indicadores__grid">
+                @for (ind of indicadoresAnalisis(); track ind.etiqueta) {
+                  <div class="indicador" [attr.data-estado]="ind.estado">
+                    <span class="indicador__label">{{ ind.etiqueta }}</span>
+                    <strong class="indicador__val num">{{ ind.valor }}</strong>
+                  </div>
+                }
+              </div>
             </div>
-            <div class="financiero__item">
-              <span class="financiero__label">Patrimonio</span>
-              <span class="financiero__val num">{{ moneda(c.financiero.patrimonio) }}</span>
-            </div>
-            <div class="financiero__item">
-              <span class="financiero__label">Utilidad neta</span>
-              <span class="financiero__val num">{{ moneda(c.financiero.utilidadNeta) }}</span>
-            </div>
-          </div>
+          }
+
+          @if (estadoResultadosInicial().length > 0 || balanceInicial().length > 0) {
+            <details class="detalle-estados">
+              <summary>
+                <span>Ver estado de resultados y balance</span>
+                <svg class="detalle-financiero__chev" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </summary>
+              <div class="estados-cuerpo">
+                @if (estadoResultadosInicial().length > 0) {
+                  <p class="estados-sub t-eyebrow">Estado de resultados</p>
+                  <ul>
+                    @for (r of estadoResultadosInicial(); track r.etiqueta) {
+                      <li><span>{{ r.etiqueta }}</span><strong>{{ r.valor }}</strong></li>
+                    }
+                  </ul>
+                }
+                @if (balanceInicial().length > 0) {
+                  <p class="estados-sub t-eyebrow">Balance general</p>
+                  <ul>
+                    @for (b of balanceInicial(); track b.etiqueta) {
+                      <li><span>{{ b.etiqueta }}</span><strong>{{ b.valor }}</strong></li>
+                    }
+                  </ul>
+                }
+              </div>
+            </details>
+          }
         </div>
 
         <button type="button" class="btn btn--primario btn--block solo-movil"
           (click)="vistaMovilManual.set('decision')">
-          Siguiente: tu decisión →
+          {{ estadoOpciones() === 'resultado' ? 'Ver mi resultado →' : 'Tomar decisión →' }}
         </button>
       </div>
 
       <div class="caso__col" [class.is-oculto-movil]="vistaMovil() !== 'decision'">
+        <button type="button" class="volver-caso solo-movil" (click)="vistaMovilManual.set('caso')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+          <span>Ver datos del caso</span>
+        </button>
+
         <div class="card opciones">
           <h2 class="t-title">Opciones de decisión</h2>
 
@@ -180,13 +267,52 @@
                 }
               </ul>
               @if (decisionActual(); as dec) {
-                <app-kpi etiqueta="Resultado" [valor]="dec.resultado" />
+                <div class="resultado-card">
+                  <div class="resultado-card__head">
+                    <span class="resultado-card__icon" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 6 9 17l-5-5" />
+                      </svg>
+                    </span>
+                    <span class="resultado-card__label">Resultado</span>
+                  </div>
+                  <p class="resultado-card__texto">{{ dec.resultado }}</p>
+                </div>
+
+                @if (comparativaFinanciera().length > 0) {
+                  <div class="impacto-empresa">
+                    <span class="impacto-empresa__titulo t-eyebrow">Impacto en tu empresa</span>
+                    <ul class="impacto-empresa__lista">
+                      @for (f of comparativaFinanciera(); track f.etiqueta) {
+                        <li class="impacto-fila">
+                          <div class="impacto-fila__info">
+                            <span class="impacto-fila__label">{{ f.etiqueta }}</span>
+                            <span class="impacto-fila__valores num">
+                              <span class="impacto-fila__antes">{{ f.antes }}</span>
+                              <span aria-hidden="true">→</span>
+                              <strong>{{ f.despues }}</strong>
+                            </span>
+                          </div>
+                          <span class="impacto-fila__delta num" [attr.data-signo]="f.signo">{{ f.delta }}</span>
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                }
+
                 @if (detalleImpacto().length > 0) {
                   <details class="detalle-financiero">
-                    <summary>Ver detalle financiero</summary>
+                    <summary>
+                      <span>Ver detalle financiero</span>
+                      <svg class="detalle-financiero__chev" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </summary>
                     <ul>
                       @for (l of detalleImpacto(); track l.etiqueta) {
-                        <li>{{ l.etiqueta }}: <strong>{{ l.valor }}</strong></li>
+                        <li><span>{{ l.etiqueta }}</span><strong>{{ l.valor }}</strong></li>
                       }
                     </ul>
                   </details>
@@ -194,6 +320,16 @@
               } @else {
                 <app-alerta tipo="info" mensaje="El equipo no decidió a tiempo — se aplicó la penalización por defecto." />
               }
+
+              <div class="espera-ronda" role="status" aria-live="polite">
+                <div class="espera-ronda__head">
+                  <span class="espera-ronda__pulso" aria-hidden="true"></span>
+                  <strong>Ronda completada · Esperando al docente</strong>
+                </div>
+                <p class="espera-ronda__texto">
+                  Avanzarás automáticamente cuando el docente abra el siguiente caso o finalice la partida para ver el ranking.
+                </p>
+              </div>
             }
           }
         </div>
@@ -201,5 +337,9 @@
     </div>
   </section>
 } @else {
-  <p class="t-muted">No hay un caso activo todavía. Cuando el docente active uno, aparecerá aquí.</p>
+  <div class="card caso-vacio">
+    <img class="caso-vacio__img" src="ilustracion-estratego.jpg" alt="" width="170" height="170" aria-hidden="true" />
+    <strong>No hay un caso activo todavía</strong>
+    <p class="t-muted">Cuando el docente active uno, aparecerá aquí.</p>
+  </div>
 }

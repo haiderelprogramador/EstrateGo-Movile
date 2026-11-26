@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -62,11 +62,12 @@ export class Clasificacion {
   private readonly simulacionService = inject(SimulacionService);
   private readonly portal = inject(PortalEstudianteService);
 
+  readonly idSimulacionFija = input<number | null>(null);
   readonly esDocente = computed(() => this.auth.usuarioActual()?.rol === Rol.DOCENTE);
   readonly simulaciones = signal<OpcionSimulacion[]>([]);
   readonly errorSimulaciones = signal<string | null>(null);
 
-  readonly idSimulacion = toSignal(
+  private readonly idSimulacionRuta = toSignal(
     this.route.queryParamMap.pipe(
       map((p) => {
         const id = Number(p.get('simulacion'));
@@ -75,6 +76,7 @@ export class Clasificacion {
     ),
     { initialValue: null },
   );
+  readonly idSimulacion = computed(() => this.idSimulacionFija() ?? this.idSimulacionRuta());
 
   readonly estado = signal<Estado>('sin-simulacion');
   readonly datos = signal<ClasificacionDto | null>(null);

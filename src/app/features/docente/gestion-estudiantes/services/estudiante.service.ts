@@ -54,8 +54,10 @@ export class EstudianteService {
       if (this.listaEsLocal()) {
         return of(this.leerRespaldo());
       }
+      const base = apiUrl(API_CONFIG.endpoints.estudiantes);
+      const url = cursoId && /^\d+$/.test(cursoId) ? `${base}?idCurso=${cursoId}` : base;
       return this.http
-        .get<EstudianteCargado[]>(apiUrl(API_CONFIG.endpoints.estudiantes))
+        .get<EstudianteCargado[]>(url)
         .pipe(map((lista) => lista.map((e) => ({ ...e, id: String(e.id) }))));
     }
     const registros = cursoId ? this.demo.estudiantesPorCurso(cursoId) : this.demo.estudiantes();
@@ -78,6 +80,19 @@ export class EstudianteService {
       );
     }
     return of(this.aEstudianteCargado(encontrado)).pipe(delay(API_CONFIG.demoLatenciaMs));
+  }
+
+  crearManualApi(req: {
+    nombre: string;
+    correo: string;
+    numeroIdentificacion: string;
+    edad?: number | null;
+    genero?: string | null;
+    idCurso?: number | null;
+  }): Observable<EstudianteCargado> {
+    return this.http
+      .post<EstudianteCargado>(apiUrl(API_CONFIG.endpoints.estudiantes), req)
+      .pipe(map((e) => ({ ...e, id: String(e.id) })));
   }
 
   agregarManual(
@@ -168,8 +183,10 @@ export class EstudianteService {
       formData.append('archivo', archivo);
       // No seteamos Content-Type a mano: HttpClient arma el boundary multipart
       // correcto a partir del FormData.
+      const base = apiUrl(API_CONFIG.endpoints.estudiantesCargaMasiva);
+      const url = cursoId && /^\d+$/.test(cursoId) ? `${base}?idCurso=${cursoId}` : base;
       return this.http
-        .post<CargaMasivaResponseApi>(apiUrl(API_CONFIG.endpoints.estudiantesCargaMasiva), formData)
+        .post<CargaMasivaResponseApi>(url, formData)
         .pipe(
           map((res) => this.normalizarRespuesta(res)),
           tap((res) => this.agregarAlRespaldo(res.creados)),

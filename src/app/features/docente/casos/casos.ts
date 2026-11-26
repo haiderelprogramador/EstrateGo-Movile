@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 
 import { Badge } from '../../../shared/components/badge/badge';
 import { Alerta } from '../../../shared/components/alerta/alerta';
@@ -87,7 +87,12 @@ export class Casos {
   private readonly casoApi = inject(CasoApiService);
   private readonly simulacionService = inject(SimulacionService);
 
+  readonly idSimulacionFija = input<number | null>(null);
   readonly casos = signal<CasoApi[]>([]);
+  readonly casosVisibles = computed(() => {
+    const fija = this.idSimulacionFija();
+    return fija === null ? this.casos() : this.casos().filter((c) => c.idSimulacion === fija);
+  });
   readonly simulaciones = signal<Simulacion[]>([]);
   readonly cargando = signal(true);
   readonly guardando = signal(false);
@@ -266,9 +271,36 @@ export class Casos {
     return estado == null || estado === 'BORRADOR' || estado === 'PROGRAMADA';
   }
 
+  readonly duracionesCaso: readonly { minutos: number; etiqueta: string }[] = [
+    { minutos: 2, etiqueta: '2 min' },
+    { minutos: 5, etiqueta: '5 min' },
+    { minutos: 10, etiqueta: '10 min' },
+    { minutos: 15, etiqueta: '15 min' },
+    { minutos: 30, etiqueta: '30 min' },
+  ];
+  readonly duracionCasoActiva = signal<number | null>(null);
+
+  aplicarDuracionCaso(minutos: number): void {
+    const ahora = new Date();
+    const fin = new Date(ahora.getTime() + minutos * 60_000);
+    const fmt = (d: Date) => {
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
+    const iniStr = fmt(ahora);
+    this.fechaVisualizacion.set(iniStr);
+    this.fechaInicioPartida.set(iniStr);
+    this.fechaFinPartida.set(fmt(fin));
+    this.duracionCasoActiva.set(minutos);
+  }
+
   nuevoCaso(): void {
     this.casoEnEdicionId.set(null);
     this.resetFormulario();
+    const fija = this.idSimulacionFija();
+    if (fija !== null) {
+      this.idSimulacion.set(fija);
+    }
     this.vista.set('formulario');
     this.tabForm.set('general');
   }

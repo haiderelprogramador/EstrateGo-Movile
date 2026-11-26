@@ -99,7 +99,7 @@ export class GestionEstudiantes {
   });
 
   constructor() {
-    // La pantalla inicia deliberadamente en el selector de cursos.
+    this.cursosService.cargar().subscribe();
   }
 
   crearCurso(): void {
@@ -108,9 +108,19 @@ export class GestionEstudiantes {
       this.errorArchivo.set('Escribe un nombre para crear el curso.');
       return;
     }
-    this.cursosService.crearCurso(nombre);
-    this.nombreCurso.set('');
     this.errorArchivo.set(null);
+    this.cursosService.crearCursoAsync(nombre).subscribe({
+      next: () => {
+        this.nombreCurso.set('');
+      },
+      error: (err: { status?: number; error?: { message?: string }; message?: string }) => {
+        const msg =
+          err?.status === 404
+            ? 'El backend en Render todavía no tiene desplegado /api/docente/cursos.'
+            : (err?.error?.message ?? err?.message ?? 'No se pudo crear el curso.');
+        this.errorArchivo.set(msg);
+      },
+    });
   }
 
   alternarMenuCurso(cursoId: string): void {

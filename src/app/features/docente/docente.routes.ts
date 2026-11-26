@@ -7,19 +7,34 @@ import { Routes } from '@angular/router';
 export const DOCENTE_ROUTES: Routes = [
   {
     path: 'panel',
-    title: 'Panel del docente · BizSim',
+    title: 'Mis cursos · Estratego',
     loadComponent: () => import('./panel/panel').then((m) => m.Panel),
   },
   {
+    path: 'cursos/:id',
+    title: 'Curso · Estratego',
+    loadComponent: () => import('./cursos/curso-detalle').then((m) => m.CursoDetalle),
+  },
+  {
+    path: 'simulaciones/:id',
+    title: 'Simulación · Estratego',
+    loadComponent: () =>
+      import('./simulaciones/simulacion-detalle').then((m) => m.SimulacionDetalle),
+  },
+  {
+    path: 'casos',
+    title: 'Casos · Estratego',
+    loadComponent: () => import('./casos/casos').then((m) => m.Casos),
+  },
+  {
     path: 'estudiantes',
-    title: 'Carga de estudiantes · BizSim',
+    title: 'Estudiantes · Estratego',
     loadComponent: () =>
       import('./gestion-estudiantes/gestion-estudiantes').then((m) => m.GestionEstudiantes),
   },
   {
-    // Reemplazo de "Formar equipos" (Empresas + Integrantes). `?simulacion=ID`.
     path: 'empresas',
-    title: 'Empresas · BizSim',
+    title: 'Empresas · Estratego',
     loadComponent: () => import('./empresas/empresas').then((m) => m.Empresas),
   },
   { path: '', pathMatch: 'full', redirectTo: 'panel' },
