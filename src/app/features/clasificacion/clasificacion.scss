@@ -117,7 +117,30 @@
   align-items: center;
   text-align: center;
   gap: 0.6rem;
-  padding: 3.5rem 2rem;
+  padding: 2.25rem 1.5rem;
+
+  &__ilust {
+    display: block;
+    margin-bottom: 0.35rem;
+  }
+
+  &__resumen {
+    margin-top: 0.5rem;
+    padding: 0.65rem 1rem;
+    border-radius: 10px;
+    background: var(--bs-surface-2);
+    border: 1px solid var(--bs-border);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.84rem;
+    color: var(--bs-muted);
+
+    strong {
+      font-size: 0.96rem;
+      color: var(--bs-foreground);
+    }
+  }
 
   &__icon {
     display: grid;

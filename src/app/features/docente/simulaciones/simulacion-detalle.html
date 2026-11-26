@@ -22,10 +22,18 @@
           {{ ocupado() ? 'Empezando simulación…' : 'Empezar simulación' }}
         </button>
       } @else if (s.estado === 'EN_CURSO') {
-        <button type="button" class="btn btn--secundario btn--block sim-detalle__cta"
-          [disabled]="ocupado()" (click)="finalizar()">
-          {{ ocupado() ? 'Finalizando…' : 'Finalizar simulación' }}
-        </button>
+        <div class="sim-detalle__acciones-vivo">
+          @if (siguienteCaso(); as sig) {
+            <button type="button" class="btn btn--primario btn--block sim-detalle__cta"
+              [disabled]="ocupado()" (click)="avanzarSiguienteCaso()">
+              {{ ocupado() ? 'Activando…' : 'Siguiente caso →' }}
+            </button>
+          }
+          <button type="button" class="btn btn--secundario btn--block sim-detalle__cta"
+            [disabled]="ocupado()" (click)="finalizar()">
+            {{ ocupado() ? 'Finalizando…' : 'Finalizar simulación' }}
+          </button>
+        </div>
       }
     </header>
 

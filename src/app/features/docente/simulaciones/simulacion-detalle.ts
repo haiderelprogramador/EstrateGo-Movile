@@ -6,7 +6,9 @@ import { map } from 'rxjs';
 
 import { Alerta } from '../../../shared/components/alerta/alerta';
 import { Clasificacion } from '../../clasificacion/clasificacion';
+import { CasoApi } from '../../simulacion/models/caso-api.model';
 import { Casos } from '../casos/casos';
+import { CasoApiService } from '../casos/services/caso-api.service';
 import { ESTADOS_SIMULACION, Empresas } from '../empresas/empresas';
 import { EstadoSimulacion, Simulacion } from './models/simulacion.model';
 import { SimulacionService } from './services/simulacion.service';
@@ -38,6 +40,7 @@ export class SimulacionDetalle {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly simulacionService = inject(SimulacionService);
+  private readonly casoApi = inject(CasoApiService);
 
   readonly estadosSimulacion = ESTADOS_SIMULACION;
 
@@ -53,10 +56,19 @@ export class SimulacionDetalle {
 
   readonly tab = signal<TabSimulacion>('empresas');
   readonly simulacion = signal<Simulacion | null>(null);
+  readonly casosSimulacion = signal<CasoApi[]>([]);
   readonly cargando = signal(true);
   readonly ocupado = signal(false);
   readonly error = signal<string | null>(null);
   readonly confirmandoEliminar = signal(false);
+
+  readonly siguienteCaso = computed<CasoApi | null>(() => {
+    const lista = [...this.casosSimulacion()].sort((a, b) => a.id - b.id);
+    if (lista.length < 2) return null;
+    const idxActivo = lista.findIndex((c) => c.estado === 'activo');
+    if (idxActivo === -1) return lista[0];
+    return lista.slice(idxActivo + 1).find((c) => c.estado !== 'activo') ?? null;
+  });
 
   readonly descripcionEstado = computed(() => {
     const estado = this.simulacion()?.estado;
@@ -78,6 +90,8 @@ export class SimulacionDetalle {
 
   irA(tab: TabSimulacion): void {
     this.tab.set(tab);
+    const id = this.simulacion()?.id;
+    if (id) this.cargarCasosSimulacion(id);
   }
 
   formatearFecha(iso: string | null | undefined): string {
@@ -124,6 +138,24 @@ export class SimulacionDetalle {
     this.ejecutarTransicion(() => this.simulacionService.iniciar(s.id), 'No se pudo iniciar la simulación.');
   }
 
+  avanzarSiguienteCaso(): void {
+    const sig = this.siguienteCaso();
+    const simId = this.simulacion()?.id;
+    if (!sig || !simId || this.ocupado()) return;
+    this.ocupado.set(true);
+    this.error.set(null);
+    this.casoApi.activar(sig.id).subscribe({
+      next: () => {
+        this.ocupado.set(false);
+        this.cargarCasosSimulacion(simId);
+      },
+      error: (err: ErrorHttp) => {
+        this.ocupado.set(false);
+        this.error.set(mensaje(err, 'No se pudo activar el siguiente caso.'));
+      },
+    });
+  }
+
   finalizar(): void {
     const s = this.simulacion();
     if (!s || this.ocupado()) return;
@@ -162,12 +194,20 @@ export class SimulacionDetalle {
       next: (sim) => {
         this.simulacion.set(sim);
         this.cargando.set(false);
+        this.cargarCasosSimulacion(sim.id);
       },
       error: (err: ErrorHttp) => {
         this.simulacion.set(null);
         this.cargando.set(false);
         this.error.set(mensaje(err, 'No se pudo cargar la simulación.'));
       },
+    });
+  }
+
+  private cargarCasosSimulacion(idSimulacion: number): void {
+    this.casoApi.listar().subscribe({
+      next: (lista) => this.casosSimulacion.set(lista.filter((c) => c.idSimulacion === idSimulacion)),
+      error: () => {},
     });
   }
 
@@ -181,6 +221,7 @@ export class SimulacionDetalle {
       next: (actualizada) => {
         this.simulacion.set(actualizada);
         this.ocupado.set(false);
+        this.cargarCasosSimulacion(actualizada.id);
       },
       error: (err: ErrorHttp) => {
         this.ocupado.set(false);
