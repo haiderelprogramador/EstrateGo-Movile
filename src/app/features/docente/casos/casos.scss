@@ -30,9 +30,55 @@
 
   &__head {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-start;
     align-items: center;
-    gap: 1rem;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+}
+
+.plantillas-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+
+  &__seccion {
+    margin-top: 0.35rem;
+  }
+}
+
+.plantilla-card {
+  padding: 0.85rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+
+  &__info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+
+    strong {
+      font-size: 0.9rem;
+      color: var(--bs-foreground);
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--bs-muted);
+      line-height: 1.35;
+    }
+  }
+
+  &__tipo {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--bs-primary);
   }
 }
 

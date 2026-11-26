@@ -32,6 +32,7 @@ import {
 import { FinancieroCaso } from './financiero-caso/financiero-caso';
 import { ImpactoFinancieroOpcion } from './impacto-opcion/impacto-opcion';
 import { CasoApiService } from './services/caso-api.service';
+import { PLANTILLAS_CASOS, PlantillaCaso } from './plantillas-casos';
 import { Simulacion, SimulacionRequest } from '../simulaciones/models/simulacion.model';
 import { SimulacionService } from '../simulaciones/services/simulacion.service';
 
@@ -87,7 +88,28 @@ export class Casos {
   private readonly simulacionService = inject(SimulacionService);
 
   readonly idSimulacionFija = input<number | null>(null);
+  readonly plantillas = PLANTILLAS_CASOS;
+  readonly mostrandoPlantillas = signal(false);
+  readonly agregandoPlantillaId = signal<string | null>(null);
   readonly casos = signal<CasoApi[]>([]);
+  readonly casosReutilizables = computed(() => {
+    const simFija = this.idSimulacionFija();
+    if (simFija === null) return [];
+    const yaEnEsta = new Set(
+      this.casos()
+        .filter((c) => c.idSimulacion === simFija)
+        .map((c) => c.nombre.trim().toLowerCase()),
+    );
+    const vistos = new Set<string>();
+    return this.casos().filter((c) => {
+      if (c.idSimulacion === simFija) return false;
+      const clave = c.nombre.trim().toLowerCase();
+      if (yaEnEsta.has(clave) || vistos.has(clave)) return false;
+      if (c.financiero.ventasNetas == null || c.opciones.length === 0) return false;
+      vistos.add(clave);
+      return true;
+    });
+  });
   readonly casosVisibles = computed(() => {
     const fija = this.idSimulacionFija();
     return fija === null ? this.casos() : this.casos().filter((c) => c.idSimulacion === fija);
@@ -291,6 +313,103 @@ export class Casos {
     this.fechaInicioPartida.set(iniStr);
     this.fechaFinPartida.set(fmt(fin));
     this.duracionCasoActiva.set(minutos);
+  }
+
+  reutilizarCaso(origen: CasoApi): void {
+    const idSim = this.idSimulacionFija();
+    if (!idSim || this.agregandoPlantillaId()) return;
+
+    const esPrimero = this.casos().filter((c) => c.idSimulacion === idSim).length === 0;
+    const f = origen.financiero;
+    const todasPresentes = CAMPOS_FINANCIEROS.every((k) => f[k] != null);
+    if (esPrimero && !todasPresentes) {
+      this.error.set('Este caso no tiene las 19 partidas iniciales completas para usarse como primer caso.');
+      return;
+    }
+
+    const finCompleto = Object.fromEntries(
+      CAMPOS_FINANCIEROS.map((k) => [k, Number(f[k] ?? 0)]),
+    ) as unknown as PlantillaCaso['financiero'];
+
+    this.agregarPlantilla({
+      id: `caso-${origen.id}`,
+      nombre: origen.nombre,
+      tipo: origen.tipo,
+      resumen: '',
+      mision: origen.mision,
+      vision: origen.vision,
+      penalizacionMin: origen.penalizacionMin,
+      penalizacionMax: origen.penalizacionMax,
+      duracionMin: 10,
+      financiero: finCompleto,
+      opciones: origen.opciones.map((o) => ({
+        opcion: o.opcion,
+        resultado: o.resultado,
+        ...(o.impacto ? { impacto: o.impacto } : {}),
+      })),
+    });
+  }
+
+  agregarPlantilla(p: PlantillaCaso): void {
+    const idSim = this.idSimulacionFija() ?? this.simulacionesDisponibles()[0]?.id ?? null;
+    if (!idSim) {
+      this.error.set('Primero crea una simulación para agregar el caso.');
+      return;
+    }
+    if (this.agregandoPlantillaId()) return;
+
+    this.agregandoPlantillaId.set(p.id);
+    this.error.set(null);
+
+    const esPrimero = this.casos().filter((c) => c.idSimulacion === idSim).length === 0;
+    const ahora = new Date();
+    const fmt = (d: Date) => {
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    };
+
+    const req: CasoRequest = {
+      idSimulacion: idSim,
+      nombre: p.nombre,
+      tipo: p.tipo,
+      mision: p.mision,
+      vision: p.vision,
+      penalizacionMin: p.penalizacionMin,
+      penalizacionMax: p.penalizacionMax,
+      fechaVisualizacion: fmt(new Date(ahora.getTime() - 2 * 60_000)),
+      fechaInicioPartida: fmt(ahora),
+      fechaFinPartida: fmt(new Date(ahora.getTime() + p.duracionMin * 60_000)),
+      asignacionEquipos: 'automatica',
+      financiero: esPrimero ? p.financiero : estadoResultadosDe(p.financiero),
+      opciones: p.opciones,
+    };
+
+    this.casoApi.crear(req).subscribe({
+      next: (creado) => {
+        if (esPrimero) {
+          this.casoApi.activar(creado.id).subscribe({
+            next: () => {
+              this.agregandoPlantillaId.set(null);
+              this.mostrandoPlantillas.set(false);
+              this.cargarCasos();
+            },
+            error: () => {
+              this.agregandoPlantillaId.set(null);
+              this.mostrandoPlantillas.set(false);
+              this.cargarCasos();
+            },
+          });
+          return;
+        }
+        this.agregandoPlantillaId.set(null);
+        this.mostrandoPlantillas.set(false);
+        this.cargarCasos();
+      },
+      error: (err: ErrorHttp) => {
+        this.agregandoPlantillaId.set(null);
+        this.error.set(mensaje(err, 'No se pudo agregar el caso precargado.'));
+      },
+    });
   }
 
   nuevoCaso(): void {

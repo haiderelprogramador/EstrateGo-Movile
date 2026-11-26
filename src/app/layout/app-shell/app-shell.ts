@@ -52,6 +52,7 @@ export class AppShell {
           titulo: 'Administración',
           items: [
             { ruta: '/docente/panel', texto: 'Mis cursos', corto: 'Cursos', icono: 'grid', enBarraInferior: false },
+            { ruta: '/docente/casos', texto: 'Casos', corto: 'Casos', icono: 'file', enBarraInferior: false },
           ],
         },
       ];

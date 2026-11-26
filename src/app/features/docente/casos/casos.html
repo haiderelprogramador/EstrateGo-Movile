@@ -2,7 +2,51 @@
   <div class="casos-lista">
     <div class="casos-lista__head">
       <button type="button" class="btn btn--primario" (click)="nuevoCaso()">+ Nuevo caso</button>
+      @if (idSimulacionFija() !== null) {
+        <button type="button" class="btn btn--secundario"
+          (click)="mostrandoPlantillas.set(!mostrandoPlantillas())">
+          {{ mostrandoPlantillas() ? 'Ocultar biblioteca' : 'Usar caso existente' }}
+        </button>
+      }
     </div>
+
+    @if (idSimulacionFija() !== null && mostrandoPlantillas()) {
+      <div class="plantillas-panel">
+        @if (casosReutilizables().length > 0) {
+          <span class="plantillas-panel__seccion t-eyebrow">Tus casos creados</span>
+          @for (c of casosReutilizables(); track c.id) {
+            <article class="card plantilla-card">
+              <div class="plantilla-card__info">
+                <span class="plantilla-card__tipo">{{ c.tipo }}</span>
+                <strong>{{ c.nombre }}</strong>
+                <p>De: {{ nombreSimulacion(c.idSimulacion) }}</p>
+              </div>
+              <button type="button" class="btn btn--primario btn--sm"
+                [disabled]="agregandoPlantillaId() !== null"
+                (click)="reutilizarCaso(c)">
+                {{ agregandoPlantillaId() === 'caso-' + c.id ? 'Agregando…' : 'Agregar' }}
+              </button>
+            </article>
+          }
+        }
+
+        <span class="plantillas-panel__seccion t-eyebrow">Casos precargados</span>
+        @for (p of plantillas; track p.id) {
+          <article class="card plantilla-card">
+            <div class="plantilla-card__info">
+              <span class="plantilla-card__tipo">{{ p.tipo }}</span>
+              <strong>{{ p.nombre }}</strong>
+              <p>{{ p.resumen }}</p>
+            </div>
+            <button type="button" class="btn btn--primario btn--sm"
+              [disabled]="agregandoPlantillaId() !== null"
+              (click)="agregarPlantilla(p)">
+              {{ agregandoPlantillaId() === p.id ? 'Agregando…' : 'Agregar' }}
+            </button>
+          </article>
+        }
+      </div>
+    }
 
     @if (error(); as msg) {
       <app-alerta tipo="error" [mensaje]="msg" />
