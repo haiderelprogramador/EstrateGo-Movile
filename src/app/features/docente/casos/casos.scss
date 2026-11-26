@@ -294,19 +294,17 @@
     gap: 0.4rem;
     flex: none;
   }
-}
-.casos-form__movil {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.75rem;
-  app-solo-web {
-    align-self: stretch;
+  &__acciones {
+    display: flex;
+    gap: 0.35rem;
   }
 }
 @media (max-width: 720px) {
   .casos-lista__head {
     flex-direction: column;
     align-items: stretch;
+  }
+  .casos-form__body {
+    padding: 1rem;
   }
 }

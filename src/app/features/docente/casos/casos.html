@@ -1,8 +1,7 @@
 @if (vista() === 'lista') {
   <div class="casos-lista">
     <div class="casos-lista__head">
-      <p class="t-muted">El caso se configura directamente en el sistema — no hay documento externo.</p>
-      <button type="button" class="btn btn--primario solo-escritorio" (click)="nuevoCaso()">+ Nuevo caso</button>
+      <button type="button" class="btn btn--primario" (click)="nuevoCaso()">+ Nuevo caso</button>
     </div>
 
     @if (error(); as msg) {
@@ -27,10 +26,19 @@
               <app-badge variante="periodo-abierto" [punto]="true">Activo</app-badge>
             } @else {
               <app-badge variante="muted">Borrador</app-badge>
-              <button type="button" class="btn btn--secundario btn--sm" (click)="activarCaso(c.id)">
-                Activar
-              </button>
             }
+            <div class="caso-card__acciones">
+              @if (c.estado !== 'activo') {
+                <button type="button" class="btn btn--secundario btn--sm" (click)="activarCaso(c.id)">
+                  Activar
+                </button>
+              }
+              @if (puedeEditar(c.idSimulacion)) {
+                <button type="button" class="btn btn--ghost btn--sm" (click)="editarCaso(c.id)">
+                  Editar
+                </button>
+              }
+            </div>
           </div>
         </li>
       }
@@ -74,13 +82,7 @@
 }
 
 @if (vista() === 'formulario') {
-  <!-- Móvil: crear/editar un caso es configuración pesada -> versión web (🎨 docs/09 §1) -->
-  <div class="casos-form__movil solo-movil">
-    <button type="button" class="btn btn--ghost btn--sm" (click)="volverALista()">← Volver</button>
-    <app-solo-web accion="La creación y edición de casos" />
-  </div>
-
-  <div class="casos-form solo-escritorio">
+  <div class="casos-form">
     <div class="casos-form__head">
       <button type="button" class="btn btn--ghost btn--sm" (click)="volverALista()">← Volver</button>
       <h2 class="t-title">{{ casoEnEdicionId() ? 'Editar caso' : 'Nuevo caso' }}</h2>

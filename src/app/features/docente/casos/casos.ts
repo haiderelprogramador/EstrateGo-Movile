@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 
 import { Badge } from '../../../shared/components/badge/badge';
 import { Alerta } from '../../../shared/components/alerta/alerta';
-import { SoloWeb } from '../../../shared/components/solo-web/solo-web';
 import { ExcelCasoService } from './services/excel-caso.service';
 import {
   AsignacionEquiposCaso,
@@ -76,7 +75,7 @@ function conSegundos(valor: string): string {
  */
 @Component({
   selector: 'app-casos',
-  imports: [Badge, Alerta, FinancieroCaso, ImpactoFinancieroOpcion, SoloWeb],
+  imports: [Badge, Alerta, FinancieroCaso, ImpactoFinancieroOpcion],
   templateUrl: './casos.html',
   styleUrl: './casos.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

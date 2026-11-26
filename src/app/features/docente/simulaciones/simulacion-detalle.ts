@@ -15,12 +15,13 @@ type TabSimulacion = 'control' | 'empresas' | 'casos' | 'ranking';
 type ProblemaApi = { campo?: string; mensaje?: string };
 type ErrorHttp = {
   message?: string;
-  error?: { message?: string; problemas?: ProblemaApi[] };
+  error?: { message?: string; errores?: ProblemaApi[]; problemas?: ProblemaApi[] };
 };
 
 function mensaje(err: ErrorHttp, porDefecto: string): string {
   const base = err?.error?.message ?? err?.message ?? porDefecto;
-  const problemas = err?.error?.problemas
+  const lista = err?.error?.errores ?? err?.error?.problemas;
+  const problemas = lista
     ?.map((p) => p.mensaje?.trim())
     .filter((m): m is string => Boolean(m));
   return problemas && problemas.length > 0 ? `${base}: ${problemas.join(' · ')}` : base;
